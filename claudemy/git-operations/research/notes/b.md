@@ -84,12 +84,12 @@ Pages read: 8. With notes: 8. Skipped: 0 (every page had teachable content).
 
 ## T06 Shared-history safety: never rewrite shared branches, force-with-lease
 - b:N15. `git push --force` is an unconditional overwrite of the remote. `--force-with-lease` refuses the push if the remote branch has commits your local remote-tracking ref has not seen, so a teammate's or a bot's commit on "your" feature branch survives. The push fails with "(stale info)".
-  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "always use --force-with-lease unless you have very good reasons to use --force"
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "always use `--force-with-lease` unless you have very good reasons to use `--force`"
   - Kind: rule of thumb
   - Level: core
   - Bias: none.
 - b:N16. The trap: if you run `git fetch` after rewriting but before pushing, your remote-tracking ref now includes the teammate's commit, so `--force-with-lease` succeeds and silently erases it. Git assumes you meant to overwrite what you fetched. Fetch consciously, or inspect what came in before pushing.
-  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "--force-with-lease will not save you from overriding others changes"
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "`--force-with-lease` will not save you from overriding others changes"
   - Kind: mistake
   - Level: advanced
   - Also: T11
@@ -139,7 +139,7 @@ Pages read: 8. With notes: 8. Skipped: 0 (every page had teachable content).
   - Level: advanced
   - Bias: none.
 - b:N25. `git worktree lock --reason "on external drive"` protects a worktree on removable or network storage from prune and from a single `--force` remove; it takes `--force --force` or an unlock.
-  - Source: https://linuxize.com/post/git-worktree/  Quote: "a single --force is not enough to override it"
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "a single `--force` is not enough to override it"
   - Kind: technique
   - Level: advanced
   - Bias: none.
