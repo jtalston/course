@@ -1,6 +1,9 @@
 
-# Claudemy course workspaces (scraped pages are for private study; do not commit)
-/claudemy/
+# Claudemy course workspaces: commit the text (plan, notes, scripts, cards).
+# Scraped pages are for private study only, and audio is rebuilt from scripts.
+/claudemy/*/raw/
+/claudemy/*/deliver/
+/claudemy/**/*.mp3
 # Local secrets written by `elevenlabs onboard`
 /.env
 __pycache__/
