@@ -1,0 +1,256 @@
+# Notes: batch b
+Pages read: 8. With notes: 8. Skipped: 0 (every page had teachable content).
+
+## T02 Commit craft: atomic commits, one logical change, messages that explain why
+- b:N1. One commit, one change: an atomic commit makes the impact clear and prevents side effects when the commit is later reverted or merged.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "strive to have it only include a single change, and to have that change clearly reflected in its message"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: Eficode is a DevOps consultancy; post carries a newsletter signup, no direct pitch.
+- b:N2. Test for splitting tests: any test that would pass without your change (a regression test, extra coverage) belongs in its own commit, not mixed with the change it is not verifying.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "any tests that can pass without the changes you're making should be committed separately"
+  - Kind: test
+  - Level: core
+  - Bias: consultancy blog.
+- b:N3. Keep style and cleanup out of behavior commits: reorganized imports, dead code removal, whitespace and indentation each go in separate commits, because they inflate the lines a reviewer must read. Prevent the problem upstream with a linter in CI, a formatter such as Black, and an EditorConfig file so different editors stop reformatting each other's work.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "make a commit harder to review as you're touching more lines than necessary"
+  - Kind: technique
+  - Level: core
+  - Also: T14
+  - Bias: consultancy blog.
+- b:N4. Write code so future diffs stay small: trailing commas in Python dicts and lists (or leading commas in Haskell) mean adding an item touches one line, not two. Wrapping prose docs at around 80 characters likewise shrinks diffs on edited paragraphs.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "the new entry only touched a single line instead of having to touch two"
+  - Kind: technique
+  - Level: core
+  - Bias: consultancy blog.
+- b:N5. Reference the issue ID in the commit message and limit the commit to that issue; traceability back to the ticket and fewer unrelated breakages.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "limit your changes to solving only that issue"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: consultancy blog.
+- b:N6. Message format conventions: subject line around 50 characters, blank line, body wrapped at 72 characters, Git trailers at the very end.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "keeping the subject line to 50 characters"
+  - Kind: template
+  - Level: foundation
+  - Bias: thoughtbot is a consultancy; light newsletter and services footer.
+- b:N7. Subject line should say what the change accomplishes (its effect on the application), not restate the original problem and not narrate what you did or how. Use imperative mood, present tense, active voice; put the rest of the context in the body.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "orient towards describing what the change accomplishes"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: consultancy blog.
+- b:N8. Conventional Commits template: `<type>[optional scope]: <description>`, optional body, optional footers. Machine benefit: linting, changelogs, version bumps, CI triggers. Human benefit the author argues for: "cognitive funneling" when scanning history, since you can skip `build` or `ci` entries and zero in on `feat` or `fix`.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "the prefixed types and scopes serve as an escape hatch"
+  - Kind: template
+  - Level: core
+  - Also: T11
+  - Bias: consultancy blog.
+- b:N9. A type prefix doubles as an atomicity check: if one commit would need `fix`, `feat`, `ci`, `docs`, `test`, `style` and `refactor` all at once, it is too many changes and should be split.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "the format serves as a final reminder to commit more digestible units of work"
+  - Kind: test
+  - Level: core
+  - Also: T03
+  - Bias: consultancy blog.
+- b:N10. The author is candid that Conventional Commits prefixes are polarizing: without tooling that consumes them they can feel arbitrary, noisy and robotic. Git trailers can carry the same metadata for machines.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "the format can be seem incidental and superfluous at best, or noisy at worst"
+  - Kind: mistake
+  - Level: core
+  - Bias: consultancy blog.
+- b:N11. Subject line anti-patterns checklist: vague, ambiguous, shapeless, disposable ("wip", "fixes"), misleading, stating the obvious, or assuming the reader has implicit context they do not have.
+  - Source: https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages  Quote: "don't assume the reader will have access to any implicit information"
+  - Kind: mistake
+  - Level: foundation
+  - Bias: consultancy blog.
+
+## T03 Precision staging: add -p, splitting mixed work
+- b:N12. Tools to build atomic commits after the fact: `git add --patch` or `git gui` to stage selected hunks, `git commit --amend` to redo the last commit, `git rebase -i` to rework several local commits.
+  - Source: https://www.eficode.com/blog/keep-your-git-commits-clean  Quote: "allow you to interactively select which code changes to stage"
+  - Kind: technique
+  - Level: foundation
+  - Also: T04
+  - Bias: consultancy blog.
+
+## T04 History cleanup before review: interactive rebase, amend, fixup + autosquash
+- b:N13. Legit reasons to rewrite history (and therefore force push): amending a message, folding fixup commits with `git rebase --autosquash -i` before review, purging a leaked credential, rebasing onto updated main.
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "Force-pushing is not always a bad thing."
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T06
+  - Bias: none (personal blog).
+- b:N14. Fixup workflow in practice: `git commit --fixup HEAD` (or `--fixup HEAD~1`) marks a commit as a correction to an earlier one, then `git rebase --autosquash --interactive HEAD~3` folds them in automatically.
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "this allows to group changes in well-described commits"
+  - Kind: technique
+  - Level: core
+  - Bias: none.
+
+## T06 Shared-history safety: never rewrite shared branches, force-with-lease
+- b:N15. `git push --force` is an unconditional overwrite of the remote. `--force-with-lease` refuses the push if the remote branch has commits your local remote-tracking ref has not seen, so a teammate's or a bot's commit on "your" feature branch survives. The push fails with "(stale info)".
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "always use --force-with-lease unless you have very good reasons to use --force"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none.
+- b:N16. The trap: if you run `git fetch` after rewriting but before pushing, your remote-tracking ref now includes the teammate's commit, so `--force-with-lease` succeeds and silently erases it. Git assumes you meant to overwrite what you fetched. Fetch consciously, or inspect what came in before pushing.
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "--force-with-lease will not save you from overriding others changes"
+  - Kind: mistake
+  - Level: advanced
+  - Also: T11
+  - Bias: none.
+- b:N17. Reproducible demo for a lesson: one bare repo as the remote, two clones ("Mr.Green" and "Mr.Red"), all commits made with `--allow-empty`. Red pushes a feature branch, Green adds a commit to it, Red autosquashes and force pushes. With lease: rejected. After a fetch: Green's commit is gone. Learners can run it in under five minutes on a laptop.
+  - Source: https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease  Quote: "Mr.Red might not be aware of the changes from Mr.Green"
+  - Kind: story
+  - Level: core
+  - Bias: none.
+
+## T09 Worktrees and context switching
+- b:N18. Mental model: a worktree is a place (a directory), a branch is a version of the code inside that place. Each linked worktree has its own working directory, index and HEAD, but all share one object store and history; it is not another clone.
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "You do not create another clone; you create another workspace for the same repository."
+  - Kind: definition
+  - Level: core
+  - Also: T01
+  - Bias: none (tutorial site with newsletter).
+- b:N19. Hotfix recipe without touching your feature work: `git worktree add -b hotfix/payment-null ../project-hotfix main`, cd there, fix, test, commit, `git push -u origin hotfix/payment-null`. Your original directory stays on the feature branch, uncommitted changes and all.
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "Your original directory remains on the feature branch throughout this workflow."
+  - Kind: technique
+  - Level: core
+  - Bias: none.
+- b:N20. Worktrees beat stash for interruptions because there is no stash to pop back and no risk of stash conflicts with your in-progress work.
+  - Source: https://blog.codeminer42.com/improve-your-workflow-with-git-worktrees/  Quote: "you don't even have the risk to have conflicts in your current work as we had by using git-stash"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: Codeminer42 is a dev consultancy; footer links to services.
+- b:N21. Cost: each worktree is a fresh directory, so dependencies (node_modules and the like) must be installed again. Put worktrees in sibling directories (`../name`), never inside the main worktree.
+  - Source: https://blog.codeminer42.com/improve-your-workflow-with-git-worktrees/  Quote: "there's no free lunch"
+  - Kind: mistake
+  - Level: core
+  - Bias: consultancy blog.
+- b:N22. A branch can be checked out in only one worktree at a time. `git branch` marks the current worktree's branch with `*` and branches checked out elsewhere with `+`; trying to check one out again fails with "already checked out at". Fix: create a new branch from it, or use `--detach` if you only need the files.
+  - Source: https://blog.codeminer42.com/improve-your-workflow-with-git-worktrees/  Quote: "you can't switch to an already checked out branch"
+  - Kind: definition
+  - Level: core
+  - Bias: consultancy blog.
+- b:N23. Parallel tests on two commits: `git worktree add --detach ../project-test main`, then run the suite there and in your current tree at the same time. Detached means no throwaway branch to clean up.
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "For a temporary test directory that does not need its own branch, create a detached worktree"
+  - Kind: technique
+  - Level: core
+  - Also: T08
+  - Bias: none.
+- b:N24. Cleanup hygiene: `git worktree remove` deletes the directory but not the branch, and refuses if there are modified or untracked files (check with `git -C <path> status` before reaching for `--force`). If you deleted a directory by hand, `git worktree prune --dry-run --verbose` previews stale metadata; `git gc` prunes it after `gc.worktreePruneExpire`, three months by default. Moved a worktree by hand? `git worktree repair <new path>`.
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "It does not delete the hotfix/payment-null branch."
+  - Kind: technique
+  - Level: advanced
+  - Bias: none.
+- b:N25. `git worktree lock --reason "on external drive"` protects a worktree on removable or network storage from prune and from a single `--force` remove; it takes `--force --force` or an unlock.
+  - Source: https://linuxize.com/post/git-worktree/  Quote: "a single --force is not enough to override it"
+  - Kind: technique
+  - Level: advanced
+  - Bias: none.
+- b:N26. Keep one worktree per supported major version for legacy bug fixes, so the IDE never gets confused by branch switches rewriting files under it.
+  - Source: https://blog.codeminer42.com/improve-your-workflow-with-git-worktrees/  Quote: "You could have a worktree per major version."
+  - Kind: technique
+  - Level: core
+  - Also: T12
+  - Bias: consultancy blog.
+
+## T12 Team branching strategy: trunk-based, GitHub flow, Git Flow, release branches
+- b:N27. Definitions side by side: trunk-based keeps one long-lived branch (main), with feature branches living hours to a day and unfinished work hidden behind flags; Gitflow (Driessen, 2010) keeps main plus develop, with feature/*, release/* and hotfix/* branches and strict merge rules.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "A generation of teams learned Git from that one diagram."
+  - Kind: definition
+  - Level: foundation
+  - Bias: DeployHQ sells a deployment tool and pitches it several times in the post.
+- b:N28. Decision rule: SaaS with one production environment and continuous deploy, more than about 5 engineers, solid CI, flags available, no parallel versions: default to trunk-based or GitHub Flow. Packaged or versioned software (SDKs, mobile, self-hosted), regulated release windows, parallel maintenance lines, weak CI, or separate QA ownership of "ready to ship": Gitflow earns its keep.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "We've always done it this way is not."
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T13
+  - Bias: vendor blog (deployment tool), though the advice is branch-agnostic.
+- b:N29. The worst setup is the middle: nominally Gitflow, branches living for weeks, no CI to catch drift, no flags. You pay Gitflow's overhead and get bad trunk-based's bug surface.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "The worst outcome is the middle"
+  - Kind: mistake
+  - Level: core
+  - Bias: vendor blog.
+- b:N30. Most teams that say "trunk-based" actually run GitHub Flow: main plus short-lived branches merged by PR. Difference: GitHub Flow sends every change through a PR; strict trunk-based tolerates direct commits to main. GitLab Flow adds staging and production environment branches that mirror the deploy pipeline.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "Most teams that call themselves trunk-based are actually running GitHub Flow or GitLab Flow"
+  - Kind: definition
+  - Level: core
+  - Bias: vendor blog.
+- b:N31. Five-step migration from Gitflow to trunk-based: (1) cap branch life at three days, then two, then one, rebasing daily; (2) introduce feature flags; (3) cut release branches the morning of shipping, not days before; (4) stop using develop and delete it; (5) replace release branches with tags on main, hotfixes branching from the tag. Takes a quarter or two for 5 to 20 engineers (their claim); compressing it into a sprint is how teams quit halfway.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "Compressing it into a sprint is how teams give up halfway."
+  - Kind: template
+  - Level: advanced
+  - Also: T13
+  - Bias: vendor blog.
+- b:N32. Without feature flags, every in-progress change becomes a branch and you have reinvented Gitflow by accident.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "you've reinvented Gitflow accidentally"
+  - Kind: mistake
+  - Level: core
+  - Also: T13
+  - Bias: vendor blog.
+
+## T13 Integration frequency and delivery: DORA, short-lived branches, feature flags
+- b:N33. Trunk-based non-negotiables: mandatory CI on every push (a broken main blocks everyone), small PRs, flags as a first-class concept for everyday "not ready yet" work, and strong tests because there is no stabilization branch.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "When you don't have a stabilization branch, your tests have to do that job."
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: vendor blog.
+- b:N34. Integration cost compounds: long-lived branches scale badly with headcount because every extra branch is another integration point waiting to conflict. Trunk-based keeps the pain "small and constant rather than large and periodic."
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "small and constant rather than large and periodic"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T10
+  - Bias: vendor blog.
+
+## T14 Change size and review flow: small changes, stacked changes, PR descriptions
+- b:N35. Data: 91,444 PRs bucketed by total changes. Median open to close: 1h (0 to 49), 5h (50 to 199), 18h (200 to 499), 23h (500 to 999), 940h (1000+). p95 goes to weeks past 200 changes and about 39 days at 1000+ (their claim).
+  - Source: https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/  Quote: "If you lead a team, that long tail is where planning goes to die."
+  - Kind: number
+  - Level: core
+  - Also: T13
+  - Bias: Kodus sells an AI code review product; data is from their own platform, measures close not merge, and abandoned PRs are not separated out (the author says so).
+- b:N36. Surprise in the same data: even 0 to 49 change PRs have a p95 of about 15 days (their claim). Small PRs that rot usually have social causes: a review queue nobody owns, an author who moved on, a dependency or reprioritization, a reviewer who is away. Note too that the 50 to 199 bucket's p95 (339h) is slightly lower than the 0 to 49 bucket's (362h).
+  - Source: https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/  Quote: "Small PRs can still rot."
+  - Kind: story
+  - Level: core
+  - Also: T15
+  - Bias: vendor of a review tool.
+- b:N37. Leader playbook, no new tools needed: (1) default target of most PRs under 200 changes; (2) a deliberate path for big PRs: split refactors from behavior changes, use flags, stack smaller PRs, write an intent note up front; (3) put a visible clock on small PRs stuck for days, e.g. a 30 change PR open a week; (4) one named person owns review triage each week.
+  - Source: https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/  Quote: "I would treat PR size as a risk knob, not a productivity hack."
+  - Kind: technique
+  - Level: core
+  - Also: T15
+  - Bias: vendor of a review tool.
+- b:N38. Why big PRs stall: more surface area so reviewers postpone, more people so handoffs multiply, longer open time so rebases and conflicts pile up, more risk so the PR gets treated like a mini project.
+  - Source: https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/  Quote: "the PR gets treated like a mini project"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: vendor of a review tool.
+- b:N39. A PR that takes more than a day to review is a smell, not a badge of honor.
+  - Source: https://www.deployhq.com/blog/trunk-based-development-vs-gitflow  Quote: "PRs that take more than a day to review are a smell, not a badge of honor."
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: vendor blog.
+
+## T16 Guardrails: protected branches, rulesets, CODEOWNERS
+- b:N40. GitHub's required reviewer rule for rulesets (GA February 2026): require N approvals from named teams before merging into protected branches, targeted by file pattern, with `!` negation like .gitignore to exclude paths. Applies across repos, orgs or the whole enterprise.
+  - Source: https://github.blog/changelog/2026-02-17-required-reviewer-rule-is-now-generally-available/  Quote: "giving you granular control over who must approve changes to specific branches and files"
+  - Kind: technique
+  - Level: advanced
+  - Also: T15
+  - Bias: vendor changelog announcing its own feature.
+- b:N41. CODEOWNERS defines ownership and requests reviews (including from individuals, even when not required); the required reviewer rule enforces policy. Examples: every `*.sql` change needs the data platform team; auth files need two security reviews before merging to main. The rule augments CODEOWNERS, it does not replace it.
+  - Source: https://github.blog/changelog/2026-02-17-required-reviewer-rule-is-now-generally-available/  Quote: "While CODEOWNERS defines ownership, this rule focuses on policy enforcement."
+  - Kind: definition
+  - Level: core
+  - Also: T15
+  - Bias: vendor changelog.
+
+## Disagreements seen
+- Worktree dependency cost: Codeminer42 frames separate directories as a downside (reinstall dependencies, "no free lunch"), while Linuxize frames separate installed dependencies as a feature for running tests in parallel. https://blog.codeminer42.com/improve-your-workflow-with-git-worktrees/ vs https://linuxize.com/post/git-worktree/
+- Does small size fix review delay? DeployHQ treats small PRs as the cure for slow review; Kodus's data says even tiny PRs have a roughly 15 day p95 tail and the fix is review ownership, not size alone. https://www.deployhq.com/blog/trunk-based-development-vs-gitflow vs https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/
+- Commit metadata: thoughtbot defends Conventional Commits type prefixes as useful to humans, while conceding they read as noise without tooling; Eficode's clean commit advice relies on plain messages plus an issue ID and Chris Beams's guide instead. https://thoughtbot.com/blog/the-art-of-writing-meaningful-git-commit-messages vs https://www.eficode.com/blog/keep-your-git-commits-clean
+- Rewriting history on shared branches: andreynautilus says force pushing a feature branch is usually safe because one person owns it, yet shows a collaborator losing work; DeployHQ's migration plan casually prescribes daily force rebases. Neither says when a branch counts as shared. https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease vs https://www.deployhq.com/blog/trunk-based-development-vs-gitflow
+
+## Best stories
+- Mr.Red and Mr.Green: Red autosquashes his branch and force pushes; `--force-with-lease` blocks him from deleting Green's commit, until he runs `git fetch` first and the lease silently lets the overwrite through. https://andreynautilus.github.io/posts/2024-05-16-git-force-vs-force-with-lease
+- 91,444 PRs: 1000+ change PRs sit about 39 days at p95, but even sub 50 line PRs hit about 15 days because nobody owns the queue (their claim). https://kodus.io/en/small-pull-requests-are-a-risk-control-p95-shows-why/
+- The payment hotfix: mid feature, you spin up `../project-hotfix` with one worktree command, ship the fix, and your half finished feature directory never moves. https://linuxize.com/post/git-worktree/
+- The team stuck in the middle: "nominally Gitflow", weeks long branches, no CI, no flags, paying both models' costs; the way out is a five step, one to two quarter migration. https://www.deployhq.com/blog/trunk-based-development-vs-gitflow
+- Every SQL change needs the data platform team and every auth change needs two security approvals: GitHub's required reviewer rule turns ownership into enforced policy. https://github.blog/changelog/2026-02-17-required-reviewer-rule-is-now-generally-available/

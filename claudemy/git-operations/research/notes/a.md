@@ -1,0 +1,255 @@
+# Notes: batch a
+Pages read: 8. With notes: 8. Skipped: 0 (every page had teachable, on-topic content).
+
+## T01 Git's model under the hood: commits, refs, HEAD, reset modes
+- a:N1. Git stores snapshots, not patches. Commands like `git log -p` compute the difference between snapshots, which is why a commit feels like a patch and why its message describes the change rather than the stored data.
+  - Source: https://blog.gitbutler.com/git-autosquash  Quote: "Git actually doesn't store patches or changesets, it stores snapshots."
+  - Kind: definition
+  - Level: foundation
+  - Bias: GitButler is a Git client company; the article itself does not pitch the product beyond the footer.
+- a:N2. `ORIG_HEAD` is a special ref that records where HEAD was before the last drastic operation (merge, rebase). `git reset --hard ORIG_HEAD` is the one-line undo for a rebase or merge that went wrong, no reflog reading needed.
+  - Source: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits  Quote: "the last place of the HEAD since the last drastic operation"
+  - Kind: technique
+  - Level: core
+  - Also: T07
+  - Bias: none (consultancy blog, no pitch)
+- a:N3. Commit references don't have to be SHAs. `:/foo` means "the most recent commit whose message contains foo", handy for pointing at one of the last half dozen commits; it is a poor fit for anything far back in history.
+  - Source: https://thoughtbot.com/blog/autosquashing-git-commits  Quote: "it's perfect for this kind of situation where we just want to quickly and accurately identify one of the last half dozen commits"
+  - Kind: technique
+  - Level: core
+  - Also: T04
+  - Bias: thoughtbot consultancy; short pitch at the end ("level up and augment your team").
+
+## T02 Commit craft: atomic commits, one logical change, messages that explain why
+- a:N4. Clean commit messages are documentation. A feature buried in "31 single-line commits that partially cancel each other out" makes it hard to find when and why a bug or feature was introduced.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "not to pollute history with 31 single-line commits that partially cancel each other out"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Also: T04
+  - Bias: Atlassian sells Bitbucket/Stash; light product mention at the end.
+- a:N5. Fold a typo fix into the commit that introduced the typo, so future `git blame` users land on a commit that explains a meaningful change, not "fix typo".
+  - Source: https://thoughtbot.com/blog/autosquashing-git-commits  Quote: "I want future git-blame(1) users to find a useful commit that explains a meaningful change"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T04
+  - Bias: thoughtbot consultancy pitch at end.
+- a:N6. Commits as narrative: Lock writes many tiny self-contained commits, then rebases so each one is a logical step of the feature. A reviewer reading commit by commit is guided through the change instead of seeing only the end state.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "Rebasing is essential to create this 'narrative'"
+  - Kind: technique
+  - Level: core
+  - Also: T14
+  - Bias: promotes JetBrains Rider (personal preference, not sponsored as far as stated).
+- a:N7. Where review happens shapes how much commits matter. On GitHub the PR is the reviewable unit, so people treat the branch as the atomic unit; on mailing lists each commit is reviewed as a patch, so individual commits carry more weight.
+  - Source: https://blog.gitbutler.com/git-autosquash  Quote: "you think of the atomic unit of work as the branch rather than the commit"
+  - Kind: definition
+  - Level: core
+  - Also: T14
+  - Bias: GitButler co-founder (Scott Chacon, also GitHub co-founder and Pro Git author).
+
+## T04 History cleanup before review: interactive rebase, amend, fixup + autosquash
+- a:N8. squash vs fixup in the rebase todo list: squash melds a commit into the one above and combines both messages; fixup melds it and keeps only the earlier message; `fixup -C` keeps only the fixup commit's message.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "you just reuse the commit message of the parent as-is"
+  - Kind: definition
+  - Level: core
+  - Bias: none
+- a:N9. Common mistake: the interactive rebase todo list runs oldest at the top, newest at the bottom, the opposite of `git log` and most graph views. People reorder the wrong way.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "the most recent commits are shown at the bottom of the list"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- a:N10. The fixup workflow: stage the fix, run `git commit --fixup <sha>`, and Git writes the message "fixup! <target subject>". Later, `git rebase -i --autosquash main` opens with that commit already moved under its target and marked fixup.
+  - Source: https://thoughtbot.com/blog/autosquashing-git-commits  Quote: "the --fixup commit I made is already in the correct place in the list, and already marked with the correct action"
+  - Kind: technique
+  - Level: core
+  - Bias: thoughtbot consultancy pitch at end.
+- a:N11. Make autosquash the default: `git config --global rebase.autosquash true`. It only acts on commits whose messages begin with fixup!, squash! or amend!, so it is safe to leave on; use `--no-autosquash` to skip it once.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "it seems pretty safe to always add this flag"
+  - Kind: technique
+  - Level: core
+  - Also: T11
+  - Bias: none
+- a:N12. Gotcha with `--fixup ":/text"`: the search is case sensitive and does not error on no match. `git commit --fixup :/Base` silently produced "fixup! Base", which matches nothing, so autosquash quietly ignores it.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "if the search doesn't match a commit it won't error"
+  - Kind: mistake
+  - Level: advanced
+  - Bias: none
+- a:N13. The message format is the whole mechanism: autosquash matches "fixup! <subject>" or "fixup! <sha>". You can type it by hand, and IDEs like Rider autocomplete it when you type fixup in the commit box.
+  - Source: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits  Quote: "A commit matches the ... if the commit subject matches, or if the ... refers to the commit's hash."
+  - Kind: definition
+  - Level: core
+  - Bias: Rider enthusiasm (author preference).
+- a:N14. Incorporating review feedback into a two-commit series by hand means temporary commits, then rearranging pick/squash lines in an editor. With `git commit -a --fixup=<sha>` per target, `git rebase --autosquash origin/master` did it with no editor opening at all.
+  - Source: https://blog.gitbutler.com/git-autosquash  Quote: "no editor is opened, no instructions manually moved around"
+  - Kind: technique
+  - Level: core
+  - Also: T14
+  - Bias: GitButler co-founder.
+- a:N15. `--fixup` has variants: `--fixup=amend:<sha>` also replaces the target's message, `--fixup=reword:<sha>` only rewords it. (The page prints it as `--fixup:amend=`; the Git docs spell it `--fixup=amend:`.)
+  - Source: https://blog.gitbutler.com/git-autosquash  Quote: "The --fixup option also takes amend and reword options"
+  - Kind: technique
+  - Level: advanced
+  - Bias: GitButler co-founder.
+- a:N16. thoughtbot's team rule: after review, squash the branch down to roughly one to three commits with great messages before merging.
+  - Source: https://thoughtbot.com/blog/autosquashing-git-commits  Quote: "somewhere between one and three commits before it's merged"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T05
+  - Bias: thoughtbot consultancy.
+- a:N17. Rebase as local cleanup and rebase as team policy are two different things. Cleanup of unshared work is healthy; mixing them up is why the merge vs rebase debate gets confused.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "rebase as local cleanup is a different thing than rebase as team policy"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T05
+  - Bias: Atlassian product mention.
+
+## T05 Rebase vs merge vs squash: trade-offs and when each fits
+- a:N18. Atlassian's three-stage rule: rebase freely while work is local (or on an unshared fork); during review add "rework" commits instead of rebasing; once review is done and the branch is about to be deleted, rewrite into a few focused commits, optionally with an explicit merge.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "At this point you should not rebase your work. You should create 'rework' commits"
+  - Kind: template
+  - Level: core
+  - Also: T06
+  - Bias: Atlassian sells Bitbucket/Stash.
+- a:N19. The decision test: if the team does not understand rebase well, always merge (the safest option). If it does, choose by what you value more, a clean linear history (rebase) or traceability of branches (merge).
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "Do you value more a clean, linear history? Or the traceability of your branches?"
+  - Kind: test
+  - Level: core
+  - Also: T12
+  - Bias: Atlassian product mention.
+- a:N20. Rebase policy costs: squashing can hide context, rebasing hides what changed between review rounds, and keeping a branch current by rebasing makes you resolve similar conflicts repeatedly (rerere helps sometimes). Merging resolves each conflict once.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "you need to resolve similar conflicts again and again"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T10
+  - Bias: Atlassian product mention.
+- a:N21. Merge policy: use `--no-ff` to force a merge commit so the branch's existence is recorded. Cost: rainbow history; cure: read it with `git log --first-parent`. Atlassian also claims merge commits make `git bisect` harder (their claim).
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "confusion is easily solved by knowing how to navigate your history"
+  - Kind: technique
+  - Level: core
+  - Also: T08
+  - Bias: Atlassian product mention.
+- a:N22. Atlassian's own Stash team policy (2013): always merge feature branches through a pull request for review, not strict about fast-forward, and never rebase during a pull request.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "the consensus inside the Stash development team is to never rebase during a pull request"
+  - Kind: story
+  - Level: core
+  - Also: T15
+  - Bias: Atlassian describing its own product team.
+- a:N23. Where rebase clearly wins: several developers building on a shared "basic feature" branch that is still in progress. Merging it repeatedly into each sub-branch contaminates them with partial copies; rebasing onto it keeps the base work as one chain of commits that merges once, in any order.
+  - Source: https://blog.jdriven.com/2020/10/Git-rebase-vs-merge  Quote: "When the time comes to merge to master, we have a problem: our branches are contaminated."
+  - Kind: story
+  - Level: advanced
+  - Also: T14
+  - Bias: none (consultancy blog)
+- a:N24. jdriven's rule of thumb: rebase when features depend on other in-flight features, or must ship in a different order than submitted; for an isolated, self-contained feature, keep merging.
+  - Source: https://blog.jdriven.com/2020/10/Git-rebase-vs-merge  Quote: "whenever you are working on an isolated feature that stands mostly on its own, continue to use merge"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+
+## T06 Shared-history safety: never rewrite shared branches, force-with-lease
+- a:N25. Rewriting a shared branch that several developers touch breaks things. Mitigation: do the rebase or squash on a copy of the feature branch.
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "When history is rewritten in a shared branch touched by multiple developers breakage happens"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: Atlassian product mention.
+- a:N26. Atlassian's biggest observed force-push problem: people force pushed without setting `push.default`, so the old "matching" behaviour overwrote every same-named branch on the remote. (2013 page; Git 2.0 changed the default to simple, so the lesson today is "know what your push config pushes".)
+  - Source: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase  Quote: "that is dreadful to deal with"
+  - Kind: mistake
+  - Level: core
+  - Also: T11
+  - Bias: Atlassian product mention; dated.
+
+## T07 Recovery: reflog, dangling commits, undoing mistakes
+- a:N27. The reflog records every move of HEAD and branch tips (commit, checkout, rebase, reset, pull) with a HEAD@{n} index meaning "where HEAD was n moves ago". Commits dropped from every branch are still there and findable.
+  - Source: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits  Quote: "Although our commits are inaccessible on all of our branches, Git did not actually delete them."
+  - Kind: definition
+  - Level: core
+  - Bias: none
+- a:N28. Recovery recipe after a bad rebase: run `git reflog`, find the last entry before "rebase (start)" (here "commit: here's some more" at 138afbf), then `git reset --hard 138afbf`. Then retry the rebase.
+  - Source: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits  Quote: "HEAD is now at 138afbf here's some more"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- a:N29. A rebase can silently drop whole commits: if conflict resolution throws away a commit's changes, the now-empty commit disappears from the branch. In the demo, two commits vanished and the log looked tidy.
+  - Source: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits  Quote: "I entirely discarded the contents of two commits 'by mistake'"
+  - Kind: mistake
+  - Level: core
+  - Also: T10
+  - Bias: none
+- a:N30. The reflog is local and not forever: entries expire after 90 days by default (`gc.reflogExpire`) and are then removable by `git gc`, which runs automatically behind commands like commit, merge, rebase and pull.
+  - Source: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits  Quote: "By default, reflog records are set to expire after 90 days."
+  - Kind: number
+  - Level: core
+  - Bias: none
+
+## T09 Worktrees and context switching
+- a:N31. The real cost of switching branches is not Git, which is fast, but the IDE re-parsing a large solution, plus stashing or WIP-committing first. That tax hits every time a colleague asks for help or a hotfix lands.
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "switching branches with git alone is quick and easy"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+- a:N32. Second clone vs worktree: a second clone duplicates the .git data, needs every fetch repeated, and cannot see local branches from the other clone. A worktree shares one repository, so a fetch or branch rename in one is instantly visible in all.
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "the working-trees are all linked to the same clone"
+  - Kind: definition
+  - Level: core
+  - Bias: none
+- a:N33. The commands: `git worktree add ../app-example-2 other-feature` checks out an existing branch in a sibling folder; `git worktree add ../app-example-2 origin/main -b bug-fix` creates a hotfix branch there; `git worktree remove ../app-example-2` cleans up (blocked if there are uncommitted changes unless `--force`).
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "git worktree has a handy -b option to both create a new branch and check it out"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- a:N34. Gotcha: one branch can be checked out in only one worktree. `git switch bug-fix` fails with "already checked out at ...". Layout tip: nest all worktrees under one parent folder, with the main one named `_` so it sorts first.
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "you can't checkout the same branch in more than working tree"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- a:N35. A linked worktree has a `.git` file, not a `.git` folder; the file points back to the main repository, which is why normal git commands work in both folders.
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "there's a .git file. This file points to the git directory in the original clone"
+  - Kind: definition
+  - Level: advanced
+  - Also: T01
+  - Bias: none
+- a:N36. Lock's CI story: CI changes can only be tested on the server, each push waits about an hour for a build, so he works on something else meanwhile. He keeps a permanent linked worktree for the CI branch instead of stashing and switching every hour.
+  - Source: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree  Quote: "I have a 'permanent' linked tree at app-example-2"
+  - Kind: story
+  - Level: core
+  - Bias: none
+
+## T13 Integration frequency and delivery: DORA, short-lived branches, feature flags
+- a:N37. The problem is long-lived branches, not feature branches. Work sitting in a branch is inventory (WIP) piling up before production; limiting WIP across the whole pipeline lowers cycle time.
+  - Source: https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/  Quote: "it's not that feature branches are bad, but that long-lived branches are bad"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T12
+  - Bias: none
+- a:N38. Bogard's story: on teams that deployed every six months, releases meant months of work to test and validate across departments. "We literally brought sleeping bags to work."
+  - Source: https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/  Quote: "We literally brought sleeping bags to work."
+  - Kind: story
+  - Level: foundation
+  - Bias: none
+- a:N39. Shrink the batch first: small, similarly sized, shippable stories make branches short by construction. Measuring cycle time, lead time and throughput then predicts delivery better than estimates (their claim, #NoEstimates).
+  - Source: https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/  Quote: "drive to small features first, limit WIP and reduce batch size, and the rest will follow"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T14
+  - Bias: none
+
+## T15 Review policy: Ship/Show/Ask, when review is required
+- a:N40. Pull requests answer two questions: "is the code right?" and "is it the right code?". With small features, PRs and trunk-based development coexist; pairing is the alternative, used when needed, not for everything.
+  - Source: https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/  Quote: "Pull requests answer two questions"
+  - Kind: test
+  - Level: core
+  - Also: T12
+  - Bias: none
+
+## Disagreements seen
+- Rewrite during review or not: Atlassian says never rebase during a PR, add rework commits and clean up only at the end (https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase); GitButler/Chacon folds feedback into the existing commits with fixup and force-pushes each round (https://blog.gitbutler.com/git-autosquash). thoughtbot sits between: squash after review is done (https://thoughtbot.com/blog/autosquashing-git-commits).
+- Which is safer for history: Atlassian calls always merge the safest default (https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase); jdriven argues repeated merging of in-flight dependency branches is what introduces faulty code, and rebase prevents it (https://blog.jdriven.com/2020/10/Git-rebase-vs-merge).
+- Unit of review: Lock wants each commit to be a reviewable narrative step (https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits); Chacon notes GitHub-style teams treat the PR description, not commits, as what matters (https://blog.gitbutler.com/git-autosquash).
+- Are feature branches the enemy of trunk-based development: Bogard says only long-lived ones are, and PRs fit TBD (https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/), against the "feature branches are bad" reading he describes.
+
+## Best stories
+- Six-month deploys so painful the team brought sleeping bags to work: https://jimmybogard.com/trunk-based-development-or-pull-requests-why-not-both/
+- A rebase "by mistake" silently deletes two commits; reflog and `git reset --hard 138afbf` bring them back: https://www.thisdot.co/blog/git-reflog-a-guide-to-recovering-lost-commits
+- Hour-long CI cycles drove Andrew Lock to keep a permanent second worktree instead of stashing every hour: https://andrewlock.net/working-on-two-git-branches-at-once-with-git-worktree
+- Force pushes without `push.default` set overwrote every same-named branch, Atlassian's biggest rebase problem: https://www.atlassian.com/blog/git/git-team-workflows-merge-or-rebase
+- A case-sensitive `:/Base` fixup search silently matches nothing and autosquash quietly ignores it: https://andrewlock.net/smoother-rebases-with-auto-squashing-git-commits
