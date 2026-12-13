@@ -1,0 +1,25 @@
+A: Lesson one. Reflog recovery. You run a command, and then git log does not show your work. This lesson shows how to get it back.
+B: Is the work deleted?
+A: Usually, no. One writer meant HEAD tilde one, typed HEAD tilde two, and three hours of work went out of git log. The work was not deleted.
+B: Why not?
+A: A commit is a snapshot. A branch is only a pointer to one commit. A reset, a bad rebase, or a deleted branch moves the pointer.
+B: And the snapshot stays?
+A: Yes. Git calls it an unreachable commit. No branch points to it, but it is still in the repository.
+B: How do I find it?
+A: Run git reflog. Git records each position of HEAD in your clone. Each commit, checkout, reset and rebase step gets a line and a number.
+B: How many sources agree with this?
+A: Five of the eight sources on this topic agree. The Pro Git book is one of them. In one tutorial, a rebase removed two commits from a branch.
+B: What did the author do?
+A: The author read the reflog and found the old tip of the branch. The author wrote that Git did not actually delete the commits.
+B: Does the reflog have limits?
+A: It has three limits. First, the reflog is only in your clone. Git does not push it. Second, entries expire after about ninety days.
+B: And unreachable commits?
+A: Those entries expire after about thirty days. Third, the reflog cannot recover changes that you did not commit. So commit early.
+B: What is the safe way to recover?
+A: Put a new branch on the lost commit first. Examine that branch. Then move your real branch.
+B: What is the practice for this lesson?
+A: Use a scratch repository. Make a branch with two commits. Go back to main and delete the branch with a capital D.
+B: Then what?
+A: Run git reflog. Find the last commit of the deleted branch. Make a branch with the name rescue at that commit.
+B: And the two commits come back?
+A: Yes. After this, a lost commit is a two minute task, not an emergency.
