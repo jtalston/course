@@ -1,0 +1,301 @@
+# Notes: batch c
+Pages read: 8. With notes: 8. Skipped: 0 (every page had teachable, on-topic material).
+
+## T07 Recovery: reflog, dangling commits, undoing mistakes
+- c:N1. A "lost" commit after `git reset --hard`, a bad rebase or a deleted branch is orphaned, not deleted. Recipe: run `git reflog`, copy the hash, then `git checkout -b recovered <hash>` and inspect before moving your real branch. The same move recreates a deleted branch (`git checkout -b <branch> <hash>`).
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "your commits are almost never destroyed: they're just orphaned"
+  - Kind: technique
+  - Level: core
+  - Also: T01
+  - Bias: OpenReplay blog; ends with a plug for its self-hosted session replay product, not related to the Git content.
+- c:N2. Story: you meant `HEAD~1`, typed `HEAD~2`, and three hours of work dropped out of `git log`. Reading the reflog line by line (short hash, `HEAD@{n}`, operation) shows `HEAD@{1}` is the commit the reset moved away from.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "watched three hours of work drop out of git log"
+  - Kind: story
+  - Level: core
+  - Bias: same as c:N1.
+- c:N3. `ORIG_HEAD` is the fastest undo: right after a reset or a bad rebase, `git reset --hard ORIG_HEAD` snaps the branch back. It is overwritten by the next reset, rebase or merge, so after that fall back to the reflog: find the `rebase (start)` entry; the line just before it is the pre-rebase tip.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "ORIG_HEAD is overwritten by the next reset, rebase, or merge"
+  - Kind: technique
+  - Level: core
+  - Also: T04
+  - Bias: same as c:N1.
+- c:N4. Double-jeopardy mistake: recovering with `git reset --hard <hash>` wipes whatever uncommitted changes are in your tree right now, causing a second loss. Stash first, or use the new-branch route.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "Otherwise the recovery command causes a second loss."
+  - Kind: mistake
+  - Level: core
+  - Bias: same as c:N1.
+- c:N5. Hard limits: reflog cannot recover uncommitted or staged-only changes (no ref ever pointed at them), is local and never pushed (cannot save a teammate's work, empty in a fresh clone), and expires: 90 days for reachable entries, 30 for unreachable (`gc.reflogExpire`, `gc.reflogExpireUnreachable`). Do not run `git gc` until you have recovered. Lesson: commit early and often so there is always an entry to find.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "cannot recover uncommitted working-directory changes"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: same as c:N1.
+- c:N6. When you do not know the hash: `git log --oneline -g --grep='<fragment>'` searches reflog entries by message; `git reflog --date=relative` scans by time; `git fsck --lost-found` lists dangling commits with no reflog entry. Descriptive commit messages make all of these easier.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "\"Fix login bug\" is far easier to spot than a vague one"
+  - Kind: technique
+  - Level: advanced
+  - Also: T02
+  - Bias: same as c:N1.
+- c:N7. After someone force-pushes over a remote branch, the server has no reflog you can read, but your local tracking ref does: `git reflog show origin/<branch>`; the entry just before the force-push holds the old tip.
+  - Source: https://blog.openreplay.com/recover-lost-commits-git-reflog/  Quote: "the remote server has no reflog you can read, but your local tracking ref does"
+  - Kind: technique
+  - Level: advanced
+  - Also: T06
+  - Bias: same as c:N1.
+
+## T04 History cleanup before review: interactive rebase, amend, fixup + autosquash
+- c:N8. Fixup workflow in two commands: while working, record corrections with `git commit --fixup <hash-of-commit-being-fixed>`; before merging, run `git rebase -i --autosquash <first-commit-needing-fix>~1` and Git pre-arranges every `fixup!` commit under its target. No need to remember later which commits belong together.
+  - Source: https://dev.to/koffeinfrei/the-git-fixup-workflow-386d  Quote: "you won't remember which ones should be squashed together"
+  - Kind: technique
+  - Level: core
+  - Bias: none (personal dev blog; author mentions his own free helper scripts).
+- c:N9. Story: a feature branch with seven commits ("add index view", "it works now", "fix typo in index view", "fix linting errors", "fix import in index" after review) collapses into three commits that matter to another developer: index view, edit view, rendering fix.
+  - Source: https://dev.to/koffeinfrei/the-git-fixup-workflow-386d  Quote: "without the uninteresting sidesteps you took while developing"
+  - Kind: story
+  - Level: core
+  - Also: T02
+  - Bias: none.
+- c:N10. Make it the default: `git config --global rebase.autoSquash true` (you still need `-i`), plus aliases `cif = commit --fixup` and `ri = rebase -i --autosquash`.
+  - Source: https://dev.to/koffeinfrei/the-git-fixup-workflow-386d  Quote: "the configuration can be applied globally"
+  - Kind: template
+  - Level: core
+  - Also: T11
+  - Bias: none.
+- c:N11. Two gotchas: the `~1` in the rebase command means the parent of the first commit needing a fix (a reader found this unclear); and GitLab marks merge requests containing `fixup!` commits as WIP, blocking merge until you squash, which acts as a guardrail against forgetting.
+  - Source: https://dev.to/koffeinfrei/the-git-fixup-workflow-386d  Quote: "GitLab marks MRs that include fixup commits as WIP"
+  - Kind: mistake
+  - Level: core
+  - Also: T16
+  - Bias: none.
+
+## T02 Commit craft: atomic commits, one logical change, messages that explain why
+- c:N12. Split commits as you go, not afterwards: when you notice an unrelated change you need, flip to main and make it a separate commit. Developers who pile everything into the current branch end up with mammoth PRs and then argue splitting is too hard, so "just squash it".
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "it's far better to split into commits as you go"
+  - Kind: technique
+  - Level: core
+  - Also: T14
+  - Bias: none (opinion piece by an independent consultant).
+- c:N13. Story: "no one cares about history" is empirically wrong. The author has seen history used to understand why code is how it is, to replicate a change in another team's service, to review a 1000+ line PR commit by commit, and to judge developers for hiring and firing. One person who said it later dug through git history on a screenshare with him.
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "that developer doesn't get to explain their poor quality history"
+  - Kind: story
+  - Level: foundation
+  - Bias: none.
+- c:N14. Bisectability is a commit-craft payoff: do not commit changes that knowingly break things even if fixed later, keep one small logical change per commit, write good messages. The smaller the commits, the more effective bisect is, and the less you need it because small changes are easier to review.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "The smaller the changes in your commit, the most effective \"git bisect\" will be."
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T08
+  - Bias: none.
+
+## T05 Rebase vs merge vs squash
+- c:N15. Merge commits let readers view history at two zoom levels: `git log --first-parent` shows only what landed on main, and you drop into the branch's individual commits only if interesting. This lets a change that must land in one piece still be a series of readable patches.
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "look at history at two levels of detail"
+  - Kind: technique
+  - Level: core
+  - Also: T12
+  - Bias: none.
+- c:N16. Evil merges: a merge can introduce a regression with no textual conflict, when one branch changes a function's meaning and another adds calls to it. Bisect landing on such a merge misleads people into blaming conflict resolution. Rebasing to linearize history, or smaller topic branches, makes this easier to track.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "a semantic change can happen in one branch while the other branch is not aware of it"
+  - Kind: mistake
+  - Level: advanced
+  - Also: T08
+  - Bias: none.
+
+## T08 Bisect: binary search for regressions, bisect run automation
+- c:N17. Basic loop: `git bisect start`, `git bisect bad` on a broken commit, `git bisect good <hash>` on a known good one, test each checkout Git hands you, then `git bisect reset` to return. Binary search makes it cheap: 10,928 candidate commits in the Linux example needed roughly 14 steps.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "Bisecting: 10928 revisions left to test after this (roughly 14 steps)"
+  - Kind: number
+  - Level: foundation
+  - Bias: none.
+- c:N18. `git bisect run <script>` automates it. Exit codes: 0 means good; 1 to 127 means bad, except 125 which means "untestable, skip"; 128 to 255 aborts the whole bisection (use `exit 255` when something abnormal happens).
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "Exit code between 128 and 255 are special"
+  - Kind: definition
+  - Level: core
+  - Bias: none.
+- c:N19. One-liner templates: `git bisect run make` finds the commit that broke the build; `git bisect run sh -c "make || exit 125; ./my_app | grep 'good output'"` skips commits that do not compile and tests the rest.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "make || exit 125"
+  - Kind: template
+  - Level: core
+  - Bias: none.
+- c:N20. Practical script recipe: write a script that exits 0 when fine and non-zero when the bug shows, mark known good and bad, run `git bisect run ./check.sh`. Examples: `curl --silent --fail http://localhost | grep -q 'expected_content'` for a web app, or grepping `drush status` for a known error message on Drupal. Run bisect locally, not on hosted servers.
+  - Source: https://docs.acquia.com/tutorial/automating-error-detection-git-bisect-run  Quote: "If the command exits with a status of 0 (no errors), Git will mark the commit as \"good\""
+  - Kind: template
+  - Level: core
+  - Bias: Acquia vendor tutorial; includes a note about its own hosting platform's limits.
+- c:N21. Performance regressions can be bisected too: Junio Hamano's script builds (`|| exit 255`), starts the app in the background, sleeps for the normal runtime, and if `kill -0 $pid` shows it still running, marks the commit bad.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "We are checking if it stops in a reasonable amount of time"
+  - Kind: template
+  - Level: advanced
+  - Bias: none.
+- c:N22. Untestable commits: `git bisect skip` (or exit 125) picks another commit. If the bug sits inside a run of untestable commits, Git reports a list ("The first bad commit could be any of") instead of one answer. Skip uses a biased random choice because untestable commits tend to cluster.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "There are only 'skip'ped commits left to test."
+  - Kind: definition
+  - Level: advanced
+  - Bias: none.
+- c:N23. Share a bisection: `git bisect log > bisect_log.txt` and `git bisect replay bisect_log.txt`; `git bisect visualize` opens gitk or log to pick a better point by hand.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "If you want to show other people your bisection process"
+  - Kind: technique
+  - Level: core
+  - Bias: none.
+- c:N24. Story with numbers: Andreas Ericsson's team made a standard regression workflow (write a test that exposes the bug, `git bisect run` it, fix, commit fix plus test). Report-to-fix time fell from 142.6 hours to 16.2 hours, and each release had about 40% fewer bugs (their claim).
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "we used to have an average report-to-fix cycle of 142.6 hours"
+  - Kind: story
+  - Level: core
+  - Also: T13
+  - Bias: none.
+- c:N25. Story: Ingo Molnar once spent days manually bisecting kernel patch queues; with git bisect a ~15 step kernel bisection takes 20 to 30 minutes automated. His boot-hang script builds and boots kernels and marks one bad if it does not come up within 10 minutes. He bisects roughly once a day (their claim).
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "git bisect is unconditional goodness"
+  - Kind: story
+  - Level: core
+  - Bias: none.
+- c:N26. Test suites tell you that a bug exists; bisect tells you where it came in. Testing every config after every commit costs N x M x T tests; testing at a few checkpoints and bisecting failures costs roughly c x N x T + b x M x log2(M). Each bisected bug yields a new test, a virtuous circle.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "more tests ⇒ easier to create tests ⇒ easier to bisect ⇒ more tests"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Also: T13
+  - Bias: none.
+- c:N27. Leader angle: push bisecting out to QA and end users, who have the failing environment. David Miller's "end node principle": do not load scarce developers, push work to the resource you have a lot of. Teams can also auto-launch bisect when nightly tests fail and email the first bad commit's author.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "you push things out to the resource you have a lot of, the end nodes"
+  - Kind: technique
+  - Level: advanced
+  - Bias: none.
+- c:N28. Bisecting a dev branch against a maintenance branch works: `git bisect start dev main`. Git first tests the merge bases; if one is bad it stops with "The merge base ... is bad", meaning the bug was already fixed on the other branch.
+  - Source: https://git-scm.com/docs/git-bisect-lk2009.html  Quote: "This means the bug has been fixed between BBBBBB and [GGGGGG,...]."
+  - Kind: technique
+  - Level: advanced
+  - Bias: none.
+
+## T10 Merge conflicts: diff3/zdiff3, rerere, keeping conflicts small
+- c:N29. rerere ("reuse recorded resolution") makes Git remember how you resolved a conflict hunk and reapply it next time it sees the same conflict. Turn it on once: `git config --global rerere.enabled true`.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rerere  Quote: "it allows you to ask Git to remember how you've resolved a hunk conflict"
+  - Kind: definition
+  - Level: core
+  - Also: T11
+  - Bias: none.
+- c:N30. When rerere pays off: you rebase a long-lived branch often and keep hitting the same conflicts; you test-merge a topic branch, resolve, then back the merge out so history stays clean; you merged and fixed conflicts, then decide to rebase instead.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rerere  Quote: "keep a branch rebased so you don't have to deal with the same rebasing conflicts each time"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T05
+  - Bias: none.
+- c:N31. What it looks like: the merge prints "Recorded preimage for 'hello.rb'", committing prints "Recorded resolution", and a later rebase prints "Resolved 'hello.rb' using previous resolution" with no markers in the file. You still `git add` and `git rebase --continue`. Inspect with `git rerere status` and `git rerere diff`.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rerere  Quote: "Resolved 'hello.rb' using previous resolution."
+  - Kind: technique
+  - Level: core
+  - Bias: none.
+- c:N32. Story: the Git project itself merges many evolving topic branches into a testable integration head. If tests fail, maintainers rewind, redo the merges without the offending topic, and rerere replays every other resolution so nothing is re-resolved.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rerere  Quote: "as the Git project itself often does"
+  - Kind: story
+  - Level: advanced
+  - Also: T12
+  - Bias: none.
+- c:N33. Conflict inspection extras: `git checkout --conflict=merge <file>` recreates the conflict markers after a resolution; `git ls-files -u` lists the base, ours and theirs versions (stages 1, 2, 3) of each conflicted file.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rerere  Quote: "to see the conflicted files and the before, left and right versions"
+  - Kind: technique
+  - Level: advanced
+  - Also: T01
+  - Bias: none.
+
+## T12 Team branching strategy: trunk-based, GitHub flow, Git Flow, release branches
+- c:N34. DORA's definition: in trunk-based development each developer merges small batches to trunk at least once a day, and branches last no more than a few hours. Feature branches, by contrast, often involve several people and run days or weeks. Release branches, if any, get fixes merged back to trunk quickly, with occasional cherry-picks up.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "branches in trunk-based development typically last no more than a few hours"
+  - Kind: definition
+  - Level: foundation
+  - Also: T13
+  - Bias: none (Google-backed research program).
+- c:N35. Gitflow (Vincent Driessen, 2010) uses long-lived main and develop plus feature, release and hotfix branches; features live weeks to months. Trunk-based uses one trunk and branches of hours to one or two days. The core split: Gitflow optimizes for isolation and controlled releases, trunk-based for fast integration.
+  - Source: https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow  Quote: "Gitflow prioritises isolation and controlled release cycles"
+  - Kind: definition
+  - Level: foundation
+  - Bias: Flagsmith sells feature flag software and frames flags as what makes trunk-based development work.
+- c:N36. When Gitflow still fits: you support several versions at once (patching 2.3 while building 3.0), you are in a regulated industry needing approval gates, releases are on a fixed schedule, or many interdependent features must ship together. Match the model to real needs, not convention.
+  - Source: https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow  Quote: "If you're supporting version 2.3 while developing version 3.0"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: same as c:N35.
+- c:N37. A dissent with rules of thumb: a small, internally consistent patch (roughly 1 to 200 lines) can go straight to main; trivial solo changes too if tests run locally; peel unrelated pieces off a big feature and land them separately; group several coherent steps in a feature branch and land them with a merge commit; open a PR when you want CI, cross-team input, or a draft for a spike.
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "The absolute rule of \"no merge commits on main\" ... is absolute balderdash."
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T15
+  - Bias: none (opinion piece).
+- c:N38. Leader adoption tactic: trunk-based development meets resistance ("many developers simply can't imagine working in this way"). Seed one team with people who have done it, let them coach others, then move further teams once that team performs.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "get a critical mass of developers who are experienced with trunk-based development together"
+  - Kind: technique
+  - Level: core
+  - Also: T13
+  - Bias: none.
+
+## T13 Integration frequency and delivery: DORA, short-lived branches, feature flags
+- c:N39. DORA's 2016 and 2017 data link higher delivery speed, stability and availability to three practices: three or fewer active branches, merging to trunk at least once a day, and no code freezes or integration phases (their claim).
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "Have three or fewer active branches in the application's code repository."
+  - Kind: number
+  - Level: core
+  - Bias: none.
+- c:N40. Keep the build green: if CI fails, stop and fix it, or revert if it cannot be fixed in a few minutes. The build and test run should take a few minutes; if that seems impossible, it points at architecture problems. Protect branches so PRs merge only when tests pass.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "revert the change if it can't be fixed in a few minutes"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T16
+  - Bias: none.
+- c:N41. Scorecard for leaders: make the active-branch count visible to all teams (goal: three or fewer); count code freezes and their length (goal: none); track the share of branches merged daily (goal: at least once a day); measure time to approve changes and look at the outliers.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "make this number visible to all teams"
+  - Kind: template
+  - Level: core
+  - Also: T15
+  - Bias: none.
+- c:N42. Feature flags decouple deploy from release: merge unfinished work to trunk wrapped in a disabled flag, then widen exposure in stages (dev team, internal testers, a percentage of users, everyone). Turning the flag off is an instant kill switch with no rollback.
+  - Source: https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow  Quote: "The code ships to production but doesn't execute until the flag is enabled."
+  - Kind: technique
+  - Level: core
+  - Bias: same as c:N35; the page ends by pitching Flagsmith.
+- c:N43. Counterpoint: feature flags answer long-lived branches that cannot merge because the feature is unfinished, but they do not replace branches, merge commits and PRs. Use both. Separately, a long-running branch with many commits, even well-crafted ones, signals the increment is too large; consider restarting from main in smaller pieces.
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "Feature flags DO NOT replace feature branches"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T14
+  - Bias: none.
+- c:N44. Trunk-based costs to name honestly: it demands disciplined small changes, local builds before pushing, and a fast, reliable suite; flaky tests become intolerable because they block everyone.
+  - Source: https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow  Quote: "Flaky tests become intolerable because they block the entire development process."
+  - Kind: mistake
+  - Level: core
+  - Bias: same as c:N35.
+
+## T14 Change size and review flow: small changes, stacked changes, PR descriptions
+- c:N45. Review size numbers: a SmartBear study is cited saying reviewing 200 to 400 lines over 60 to 90 minutes finds 70 to 90% of defects; a 50-line change is understandable, while 700 lines across 50 files becomes a checkbox exercise (their claim, secondhand).
+  - Source: https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow  Quote: "reviewing 700 lines across 50 files becomes a checkbox exercise"
+  - Kind: number
+  - Level: core
+  - Also: T15
+  - Bias: same as c:N35; cited secondhand.
+
+## T15 Review policy: Ship/Show/Ask, when review is required
+- c:N46. Heavy review causes a downward spiral: when approval takes hours or days, developers batch changes, reviews get bigger, reviewers procrastinate, requests languish, and defects slip through because big changes are hard to reason about.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "reviewers procrastinate with large code reviews due to their complexity"
+  - Kind: mistake
+  - Level: core
+  - Also: T14
+  - Bias: none.
+- c:N47. Synchronous review: when ready to commit, ask a teammate to review right then, instead of filing a request and starting a new task. Pair-programmed code counts as already reviewed. This needs a team agreement to prioritize reviews over other work.
+  - Source: https://dora.dev/capabilities/trunk-based-development/  Quote: "They should not ask for asynchronous review"
+  - Kind: technique
+  - Level: core
+  - Bias: none.
+- c:N48. Pairing and "mainline vs PR" are separate questions: pairing fixes the async-review problem, but a PR can still be worth opening for a CI run, input across team boundaries, or to put a novel idea in public view.
+  - Source: https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp  Quote: "The question of pairing and the question of \"mainline vs pull request\" are almost entirely orthogonal."
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none.
+
+## Disagreements seen
+- Feature flags vs branches: Flagsmith says flags eliminate the need for long-lived feature branches and make trunk-based practical (https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow); Tim Abell says flags do not replace branches, merge commits or PRs (https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp).
+- Branch lifetime and merge commits: DORA wants branches of a few hours and daily merges to trunk (https://dora.dev/capabilities/trunk-based-development/); Abell defends multi-commit feature branches landed with merge commits and calls "no merge commits on main" balderdash (https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp).
+- Merge vs linear history: Abell values merge commits for grouping and `--first-parent` reading; the bisect paper warns merges can hide semantic regressions and suggests rebasing to linearize for bisectability (https://git-scm.com/docs/git-bisect-lk2009.html).
+- How many long-lived branches: DORA targets three or fewer active branches and no code freezes (https://dora.dev/capabilities/trunk-based-development/); Flagsmith says Gitflow's release branches and approval gates remain right for multi-version and regulated teams (https://www.flagsmith.com/blog/trunk-based-development-vs-gitflow).
+- Cleaning history later vs as you go: the fixup workflow cleans up with autosquash rebase before merge (https://dev.to/koffeinfrei/the-git-fixup-workflow-386d); Abell says split commits as you go so interactive rebase is rarely needed (https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp). Mostly complementary.
+
+## Best stories
+- Andreas Ericsson's team turned "test, bisect run, fix, commit test" into routine: report-to-fix fell from 142.6 to 16.2 hours (their claim). https://git-scm.com/docs/git-bisect-lk2009.html
+- Ingo Molnar went from days of manual patch bisection to 20 to 30 minute automated kernel bisects, with a boot-hang script that beeps when a kernel fails. https://git-scm.com/docs/git-bisect-lk2009.html
+- Typed `HEAD~2` instead of `HEAD~1`, three hours of work vanished, and the reflog brought it back in two commands. https://blog.openreplay.com/recover-lost-commits-git-reflog/
+- A seven-commit branch of "fix typo" and "fix linting" noise collapses into three clean commits with `--fixup` and autosquash. https://dev.to/koffeinfrei/the-git-fixup-workflow-386d
+- The developer who said "no one cares about history" later dug through git history on a screenshare; history is even used in hiring and firing. https://dev.to/timabell/trunk-based-mainline-development-is-mostly-wrong-1bgp
