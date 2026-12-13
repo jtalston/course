@@ -1,7 +1,6 @@
 # Lesson 1. Reflog Recovery
 
-**Listen:** reflog-recovery.mp3 (2 min)
-
+**Listen:** reflog-recovery.mp3 (1:41)
 **The idea, in three lines**
 - A commit is a snapshot. A branch is a pointer to one commit.
 - A reset, a bad rebase or a deleted branch moves the pointer. The commit stays in the repository.
@@ -9,7 +8,7 @@
 
 **Impact:** You can use reset and rebase with confidence, because you can recover from most mistakes.
 
-**Who says it:** 5 of 8 sources agree that the commit stays. 4 of 6 teach the same reflog recovery. Two tutorials move the real branch directly to the old commit, without a rescue branch. Tool vendors wrote some of these pages. The Pro Git book supports the main idea.
+**Who says it:** 4 of 7 sources teach this reflog recovery, and 4 of 7 give the same limits. Two of them recover onto a new branch first. One tutorial moves the real branch directly to the old commit. Tool vendors wrote 2 of the 4 pages. The Pro Git book supports the method.
 
 **The limits**
 - The reflog is only in your clone. Git does not push it.

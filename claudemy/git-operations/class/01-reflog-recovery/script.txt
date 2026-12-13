@@ -8,7 +8,7 @@ A: Yes. Git calls it an unreachable commit. No branch points to it, but it is st
 B: How do I find it?
 A: Run git reflog. Git records each position of HEAD in your clone. Each commit, checkout, reset and rebase step gets a line and a number.
 B: How many sources agree with this?
-A: Five of the eight sources on this topic agree. The Pro Git book is one of them. In one tutorial, a rebase removed two commits from a branch.
+A: Four of the seven sources on this topic teach this recovery. The Pro Git book is one of them. In one tutorial, a rebase removed two commits from a branch.
 B: What did the author do?
 A: The author read the reflog and found the old tip of the branch. The author wrote that Git did not actually delete the commits.
 B: Does the reflog have limits?
@@ -22,4 +22,4 @@ A: Use a scratch repository. Make a branch with two commits. Go back to main and
 B: Then what?
 A: Run git reflog. Find the last commit of the deleted branch. Make a branch with the name rescue at that commit.
 B: And the two commits come back?
-A: Yes. After this, a lost commit is a two minute task, not an emergency.
+A: Yes. After this, a lost commit is a short task, not an emergency.
