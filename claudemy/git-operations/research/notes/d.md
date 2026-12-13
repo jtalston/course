@@ -1,0 +1,317 @@
+# Notes: batch d
+Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the Graphite pages are vendor guides and are flagged for bias).
+
+## T01 Git's model under the hood: commits, refs, HEAD, reset modes
+- d:N1. Think of Git as managing three trees: HEAD (last commit snapshot, next parent), the index (proposed next commit), and the working directory (sandbox). Almost every confusing command is just copying content between these three.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "Git as a system manages and manipulates three trees in its normal operation"
+  - Kind: definition
+  - Level: foundation
+  - Bias: none
+- d:N2. `git status` is a diff of the three trees: red "not staged" means index differs from working directory; green "to be committed" means index differs from HEAD; no output means all three match.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "all three trees are the same again"
+  - Kind: test
+  - Level: foundation
+  - Bias: none
+- d:N3. Reset runs up to three steps in order and stops where you tell it: (1) move the branch HEAD points to (`--soft` stops here), (2) make the index look like HEAD (`--mixed`, the default, stops here), (3) make the working directory look like the index (`--hard`). One mental model covers all three modes.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "overwrites these three trees in a specific order, stopping when you tell it to"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N4. `git reset --soft HEAD~` undoes the last `git commit` but keeps everything staged; `git reset HEAD~` (mixed) also unstages; `--hard` throws away the working directory changes too.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "it essentially undid the last git commit command"
+  - Kind: technique
+  - Level: core
+  - Also: T04
+  - Bias: none
+- d:N5. `--hard` is the only way to make reset dangerous and one of the very few cases where Git destroys data: committed work can come back via reflog, but uncommitted edits it overwrites are unrecoverable.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "one of the very few cases where Git will actually destroy data"
+  - Kind: mistake
+  - Level: core
+  - Also: T07
+  - Bias: none
+- d:N6. Reset moves the branch HEAD points to; checkout moves HEAD itself. On `develop`, `git reset master` drags `develop` to master's commit, while `git checkout master` leaves `develop` where it was.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "reset will move the branch HEAD points to, checkout moves HEAD itself"
+  - Kind: definition
+  - Level: core
+  - Bias: none
+- d:N7. `git checkout [branch]` is like `git reset --hard [branch]` but working-directory safe: it refuses to blow away files with changes and does a trivial merge. Reset `--hard` replaces everything without checking.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "checkout is working-directory safe"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+- d:N8. Cheat sheet rule: check the "WD Safe?" column before running. Only `reset --hard [commit]` and `checkout [commit] <paths>` are NOT working-directory safe; `checkout -- file` silently overwrites your edits to that file.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "if it says NO, take a second to think before running that command"
+  - Kind: test
+  - Level: core
+  - Also: T07
+  - Bias: none
+- d:N9. `git reset file.txt` with a path skips moving HEAD and just copies the file from HEAD into the index: it is the exact opposite of `git add`, which is why `git status` suggests it to unstage.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "they are exact opposites"
+  - Kind: definition
+  - Level: foundation
+  - Also: T03
+  - Bias: none
+
+## T03 Precision staging: add -p, splitting mixed work
+- d:N10. `git reset --patch` and `git checkout --patch` work hunk by hunk like `git add -p`, so you can selectively unstage or revert part of a file.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "unstage content on a hunk-by-hunk basis"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+
+## T04 History cleanup before review: interactive rebase, amend, fixup + autosquash
+- d:N11. Squash a run of "oops", "WIP", "forgot this file" commits without interactive rebase: `git reset --soft HEAD~2` then `git commit`. The branch moves back, the staged content stays, one new commit replaces them.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified  Quote: "squash them into a single commit that makes you look really smart"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N12. `git commit --amend` replaces the last commit; add `--no-edit` when the fix is trivial (typo, forgotten file) so you skip the editor. If the content change is substantial, update the message too.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "An amended commit may (or may not) need an amended commit message"
+  - Kind: technique
+  - Level: foundation
+  - Bias: none
+- d:N13. `git rebase -i HEAD~3` edits the last three commits; the argument is the parent of the oldest commit you want to touch. The todo list is in reverse of `git log` order: oldest at top, because that is replayed first.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "listed in the opposite order than you normally see them"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- d:N14. The rebase todo verbs to know: pick, reword, edit, squash, fixup, exec, break, drop. Reorder lines to reorder commits; delete a line and that commit is lost; delete everything and the rebase aborts.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "If you remove a line here THAT COMMIT WILL BE LOST."
+  - Kind: template
+  - Level: core
+  - Bias: none
+- d:N15. Splitting a commit recipe: mark it `edit`, then when Git stops run `git reset HEAD^` (mixed, leaves changes unstaged), stage and commit in pieces, then `git rebase --continue`. Worked example splits "Update README formatting and add blame" into two commits.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "Splitting a commit undoes a commit and then partially stages and commits"
+  - Kind: technique
+  - Level: core
+  - Also: T02
+  - Bias: none
+- d:N16. Escape hatches: mid-rebase, `git rebase --abort` returns the repo to its pre-rebase state; after a finished rebase you regret, `git reflog` gets the old branch back.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "you can always stop. Type git rebase --abort"
+  - Kind: technique
+  - Level: core
+  - Also: T07
+  - Bias: none
+- d:N17. Deleting or altering a commit rewrites every commit after it; the further back you go, the more commits are recreated and the more conflicts you invite when later commits depend on it.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "deleting or altering a commit will cause the rewriting of all the commits that follow it"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+- d:N18. For whole-history rewrites (purge a committed `passwords.txt` or huge binary, fix your email across all commits) the book shows `git filter-branch` but now cautions it has many pitfalls and recommends `git-filter-repo` instead. Every commit SHA in history changes.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "is no longer the recommended way to rewrite history"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Also: T06
+  - Bias: none
+- d:N19. `rebase.autosquash true` workflow: commit a fix with `git commit --fixup OLD_COMMIT_ID` (message becomes "fixup! add parsing code"), then `git rebase --autosquash main` folds every fixup into its target automatically. The config makes `--autosquash` the default.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "make it easier to modify old commits"
+  - Kind: technique
+  - Level: core
+  - Also: T11
+  - Bias: none
+
+## T06 Shared-history safety: never rewrite shared branches, force-with-lease
+- d:N20. Cardinal rule: rewrite freely locally, but treat pushed work as final unless you have good reason. Amend and interactive rebase both change SHA-1s, so never include commits already pushed to a central server.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "consider pushed work as final unless you have good reason to change it"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: none
+- d:N21. Why rewriting pushed commits hurts the team: it gives other developers "an alternate version of the same change", which confuses everyone who based work on the original.
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "confuse other developers by providing an alternate version of the same change"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: none
+
+## T07 Recovery: reflog, dangling commits, undoing mistakes
+- d:N22. The reflog records every move of HEAD and branch tips in your local repo (commit, checkout, reset, rebase), so a commit with no branch pointing to it is usually orphaned, not gone. Entries are addressed as `HEAD@{0}`, `HEAD@{1}` and so on.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "its reference may still exist in the reflog"
+  - Kind: definition
+  - Level: core
+  - Bias: Graphite vendor guide; closes with a Graphite pitch, but the recovery steps are plain Git.
+- d:N23. Accidental `git reset --hard HEAD~1` recovery: run `git reflog`, find the line just before "reset: moving to HEAD~1" (e.g. `b921d4c HEAD@{1}: commit: Fix login bug`), then either `git reset --hard b921d4c` or, safer, `git checkout -b recovered b921d4c`.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "it's just orphaned"
+  - Kind: technique
+  - Level: core
+  - Bias: Graphite vendor guide.
+- d:N24. Undo a bad rebase: find the pre-rebase tip in the reflog and `git reset --hard <old-commit>`; or, to keep the rebase but rescue dropped commits, find them with `git reflog` or `git log --all` and `git cherry-pick` each one.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "All the original commits will reappear as they were before the rebase."
+  - Kind: technique
+  - Level: core
+  - Bias: Graphite vendor guide.
+- d:N25. Deleted branch recovery: Git prints the tip SHA when you delete a branch; if you missed it, search `git reflog --all` or `git log --all --grep='<message fragment>'`, then `git checkout -b <branch-name> <sha>`.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "When you delete a branch, Git often prints the commit SHA"
+  - Kind: technique
+  - Level: core
+  - Bias: Graphite vendor guide.
+- d:N26. After a teammate's bad force push, the server's reflog is out of reach but your clone remembers: `git reflog show origin/main` shows where the remote-tracking branch was before the force push. Restore with `git push origin <sha>:<branch> --force`, or push it as a new branch to avoid clobbering newer work.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "The remote server itself doesn't have reflog accessible to you, but your local clone does."
+  - Kind: technique
+  - Level: advanced
+  - Also: T06
+  - Bias: Graphite vendor guide.
+- d:N27. Reflog limits: it is local only (never pushed, not in a fresh clone), and entries expire by default after 90 days, or 30 days for unreachable ones (their claim); a `git gc` can then delete orphans for good. Act quickly and avoid running `git gc` until you have recovered.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "avoid running git gc until you've recovered the commits you need"
+  - Kind: number
+  - Level: core
+  - Bias: Graphite vendor guide.
+- d:N28. Rule of thumb: recover onto a new branch rather than resetting a main branch, so you can inspect and test first. Descriptive commit messages also make the right reflog line easy to spot.
+  - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "When in doubt, recover lost commits on a new branch"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Also: T02
+  - Bias: Graphite vendor guide.
+
+## T10 Merge conflicts: diff3/zdiff3, rerere, keeping conflicts small
+- d:N29. `merge.conflictstyle zdiff3` (or `diff3`) adds the common ancestor between the two sides of a conflict. Prevents guessing: in the jvns example you can see one side changed `"\n\n"` to `"\n"` and the other renamed `input` to `text`, so the right answer combines both. Users called it "totally indispensable".
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "now the original version of the code is in the middle!"
+  - Kind: technique
+  - Level: core
+  - Also: T11
+  - Bias: none
+- d:N30. `rerere.enabled true` ("reuse recovered resolution") remembers how you resolved a conflict during a rebase and reapplies it automatically next time. Prevents resolving the same conflict over and over on long-running or repeatedly rebased branches.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "remembers how you resolved merge conflicts"
+  - Kind: technique
+  - Level: core
+  - Also: T11
+  - Bias: none
+
+## T11 Config and defaults that prevent mistakes (pull.ff, push, diff algorithms)
+- d:N31. `pull.ff only` or `pull.rebase true` were the most popular options. Both prevent an accidental merge commit when `git pull` hits a diverged upstream. Don't set both: `--ff-only` overrides `--rebase`. Modern Git now errors on divergence by default, close to `--ff-only`.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "avoid accidentally creating a merge commit"
+  - Kind: technique
+  - Level: core
+  - Also: T05
+  - Bias: none
+- d:N32. `rebase.autostash true` runs `git stash` before a rebase and `git stash pop` after, preventing "cannot rebase: you have unstaged changes". Caveat from the author: the pop can produce conflicts after the rebase.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "I'm a little scared of this"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N33. Push options: `push.default simple` (the default) only pushes if the branch already tracks a remote; `push.default current` always pushes to a same-named remote branch; `push.autoSetupRemote true` sets up tracking on first push, preventing the "no upstream branch" error and enabling pull too. Risk: a local branch accidentally matching an unrelated remote name; branch prefixes like `julia/my-change` prevent that.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "need to be confident that you're never going to accidentally make a local branch with the same name"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N34. `init.defaultBranch main` creates `main` instead of `master` in new repos. `commit.verbose true` shows the full diff in the commit message editor, preventing messages written from memory.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "to help you remember what you were doing"
+  - Kind: technique
+  - Level: foundation
+  - Also: T02
+  - Bias: none
+- d:N35. `diff.algorithm histogram` prevents confusing diffs when blocks are reordered: the default (myers) interleaves `.header` and `.footer` lines, histogram shows one block removed and one added. Histogram is more popular than `patience`.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "handles functions being reordered badly"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N36. `help.autocorrect` values: `1` runs the corrected command after 0.1s, `10` after 1s, `immediate`, or `prompt` (ask first). Default only suggests. `prompt` is the safe choice; auto-running a guessed command is a risk.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "won't actually run the corrected command"
+  - Kind: technique
+  - Level: foundation
+  - Bias: none
+- d:N37. `core.excludesfile ~/.gitignore` is a global ignore file that prevents committing `.idea` or `.DS_Store` in any repo (default location `~/.config/git/ignore`). `includeIf "gitdir:~/code/<work>/"` loads a separate config, preventing commits with the wrong (personal vs work) email.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "things like .idea or .DS_Store that you never want to commit"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- d:N38. `url."git@github.com:".insteadOf "https://github.com/"` rewrites HTTPS remotes to SSH, preventing the "cloned the HTTP URL by mistake" fix-up; `pushInsteadOf` limits that to pushes. `transfer.fsckobjects`, `fetch.fsckobjects`, `receive.fsckObjects = true` detect data corruption eagerly; one user said it "has saved my entire team a couple times" (their claim).
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "detect data corruption eagerly"
+  - Kind: technique
+  - Level: advanced
+  - Bias: none
+- d:N39. Safety and clarity options suggested by 2+ people: `rebase.missingCommitsCheck error` (refuses a rebase that drops commits by deleting todo lines), `fetch.prune true` (removes stale remote-tracking branches), `push.followtags true`, `diff.colorMoved default` (highlights moved lines), `blame.ignoreRevsFile .git-blame-ignore-revs` (bulk renames don't wreck blame), `branch.sort -committerdate` (recent branches first), `merge.keepbackup false` (no `.orig` files), `commit.cleanup scissors` (keeps `#include` lines in messages).
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "don't allow deleting commits during a rebase"
+  - Kind: template
+  - Level: core
+  - Also: T04
+  - Bias: none
+- d:N40. `rebase.updateRefs true` makes rebasing a stack of dependent branches much easier: one rebase moves every branch pointer in the stack.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "makes it much easier to rebase multiple stacked branches at a time"
+  - Kind: technique
+  - Level: advanced
+  - Also: T14
+  - Bias: none
+- d:N41. Adoption advice: set options with `git config --global NAME VALUE` so behavior is the same in every repo, and add only a few at a time. Julia Evans added just three after the survey: `diff.algorithm histogram`, `branch.sort -committerdate`, `merge.conflictstyle zdiff3`. Some popular settings are stale because Git's defaults changed.
+  - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "if I change too many things at once I just get confused"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Bias: none
+
+## T02 Commit craft: atomic commits, one logical change, messages that explain why
+- d:N42. A change description must say what and why: decisions not visible in code, context the author had. Reading code shows what the software does but not why it exists, which is what tells a future engineer whether they can remove Chesterton's fence.
+  - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "it may not reveal why it exists"
+  - Kind: rule of thumb
+  - Level: foundation
+  - Also: T14
+  - Bias: none
+- d:N43. First line: a short, standalone, imperative summary followed by a blank line. "Delete the FizzBuzz RPC and replace it with the new system." not "Deleting the FizzBuzz RPC...". It is what shows in history summaries, so searchers should not need to open the change.
+  - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "written as though it were an order"
+  - Kind: template
+  - Level: foundation
+  - Also: T14
+  - Bias: none
+- d:N44. Bad descriptions to avoid, some of them real at Google: "Fix bug", "Fix build.", "Add patch.", "Moving code from A to B.", "Phase 1.", "kill weird URLs." Test: what bug, and what did you do to fix it?
+  - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "Some of those are real CL descriptions."
+  - Kind: mistake
+  - Level: foundation
+  - Also: T14
+  - Bias: none
+- d:N45. Body template: problem being solved, why this approach, known shortcomings, plus bug numbers, benchmarks, design doc links. Inline enough context because links may later be inaccessible. Re-read the description before submitting, since the change may have shifted during review.
+  - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "ensure that the description still reflects what the CL does"
+  - Kind: template
+  - Level: core
+  - Also: T14
+  - Bias: none
+
+## T14 Change size and review flow: small changes, stacked changes, PR descriptions
+- d:N46. Google's size rule of thumb: about 100 lines is usually reasonable, 1000 is usually too large, and file spread counts too: 200 lines in one file may be fine, across 50 files it usually is not (their claim). Reviewers may reject a change solely for being too large.
+  - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large"
+  - Kind: number
+  - Level: core
+  - Also: T15
+  - Bias: none
+- d:N47. Why small changes win: easier to find five minutes several times than a 30 minute block; fewer missed comments; less wasted work if the direction is wrong; fewer merge conflicts; simpler rollback because a big change touches files others update in between.
+  - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "Reviewers rarely complain about getting CLs that are too small."
+  - Kind: rule of thumb
+  - Level: foundation
+  - Also: T13
+  - Bias: none
+- d:N48. "Small" means one self-contained change that includes its tests, and not so small that it is unclear: if you add an API, include one usage of it in the same change, which also prevents unused APIs being checked in.
+  - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "one self-contained change"
+  - Kind: test
+  - Level: core
+  - Also: T02
+  - Bias: none
+- d:N49. Splitting strategies: stack (start the next change on top of the one in review), split by files (proto change and its consumer, reviewed in parallel), horizontal by layer (stubs between client, API, service, model), vertical by feature (multiplication vs division), or a grid of both. Put refactorings and independent test additions in their own changes first.
+  - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "It's usually best to do refactorings in a separate CL"
+  - Kind: technique
+  - Level: core
+  - Also: T02
+  - Bias: none
+- d:N50. Stacked diffs: a chain of small dependent branches (`feature-step-1` on main, `feature-step-2` on step 1...), each its own PR, reviewed and merged independently. Origin: patch stacks in open source, formalized in Phabricator and Google's Critique. Each diff must pass tests before merge so main stays deployable.
+  - Source: https://graphite.com/guides/stacked-diffs  Quote: "a series of changes where each change depends on the previous one"
+  - Kind: definition
+  - Level: core
+  - Also: T13
+  - Bias: Graphite sells a stacking CLI (`gt stack submit`, `gt stack sync`); the page is largely a product pitch. Plain Git equivalent: `rebase.updateRefs` (d:N40).
+
+## T16 Guardrails: protected branches, rulesets, CODEOWNERS
+- d:N51. CODEOWNERS setup: put the file in the repo root, `.github/`, or `docs/`; lines are pattern then owners (`* @global-owner1`, `*.js @js-owner`, `/docs/ @docs-team`); GitHub auto-requests review from owners. Pair it with branch protection that requires code owner review, otherwise it only notifies.
+  - Source: https://graphite.com/guides/code-ownership-best-practices  Quote: "specify that reviews must come from code owners"
+  - Kind: template
+  - Level: core
+  - Also: T15
+  - Bias: Graphite vendor guide; pitches its PR Inbox. Thin page, generic best practices.
+
+## Disagreements seen
+- Restoring a remote after a bad force push: Graphite treats re-force-pushing the old SHA as the normal fix (https://graphite.com/guides/recovering-lost-commits-git-reflog), while the Pro Git book says to treat pushed work as final (https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History). Graphite does offer "push as a new branch" as the safer path.
+- `pull.rebase true` vs `pull.ff only` vs no setting: both are popular, but Julia Evans sets neither because Git's default now errors on divergence and she prefers to decide each time (https://jvns.ca/blog/2024/02/16/popular-git-config-options/).
+- `rebase.autostash true` is very popular, yet the same author is wary because the stash pop can conflict after the rebase (https://jvns.ca/blog/2024/02/16/popular-git-config-options/).
+- Stacking: Google presents it as one of several plain splitting techniques needing no special tool (https://google.github.io/eng-practices/review/developer/small-cls.html); Graphite frames manual stacking as "complex" and needing its CLI (https://graphite.com/guides/stacked-diffs).
+- History rewriting tool: the Pro Git chapter teaches `filter-branch` at length but its own caution box says use `git-filter-repo` instead (https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History).
+
+## Best stories
+- The merge conflict you can't resolve: `input.split("\n")` vs `text.split("\n\n")`, until diff3 shows the ancestor and the answer becomes obvious, `text.split("\n")` (https://jvns.ca/blog/2024/02/16/popular-git-config-options/).
+- "Fix bug", "Phase 1.", "kill weird URLs.": real Google change descriptions held up as what not to write, versus a future engineer deciding whether to tear down Chesterton's fence (https://google.github.io/eng-practices/review/developer/cl-descriptions.html).
+- The "oops / WIP / forgot this file" commits squashed with one `git reset --soft HEAD~2` "into a single commit that makes you look really smart" (https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified).
+- A teammate force-pushes over main; the server has no reflog for you, but your laptop's `git reflog show origin/main` still remembers the old tip (https://graphite.com/guides/recovering-lost-commits-git-reflog).
+- Julia Evans polls Mastodon for favorite git config options out of about 600, then adopts only three, because changing too much at once just confuses her (https://jvns.ca/blog/2024/02/16/popular-git-config-options/).
