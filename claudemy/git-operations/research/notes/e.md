@@ -1,0 +1,304 @@
+# Notes: batch e
+Pages read: 8. With notes: 8. Skipped: 0 (the stefanjudis page is thin, a pointer to another article, but it names the exact two commands, so it gets one note).
+
+## T04 History cleanup before review: interactive rebase, amend, fixup + autosquash
+- e:N1. To fix the last commit, `git commit --amend` folds new changes into it and rewrites it; you must force push afterwards if it was already pushed. For a fix to a commit buried among others, use `git commit --fixup <commit>` and later `git rebase -i --autosquash`, which slots the fix into place automatically.
+  - Source: https://stefanjudis.com/today-i-learned/improved-git-workflow-with-fixup-and-autosquash/  Quote: "fix a commit surrounded by other commits"
+  - Kind: technique
+  - Level: core
+  - Also: T06
+  - Bias: none (author promotes his newsletter only)
+- e:N2. Common habit the fixup flow replaces: people accept an ugly "fix typo" commit because rewriting a mid-branch commit feels like too much "git magic". Fixup plus autosquash makes the clean option cheap enough to actually use.
+  - Source: https://stefanjudis.com/today-i-learned/improved-git-workflow-with-fixup-and-autosquash/  Quote: "usually this then is too much effort for me and I take the ugly commit"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- e:N3. Checkpoint freely on a personal branch, even with a failing compile, then squash out the unhealthy commits once the immediate work is done, so only healthy commits survive beyond a few hours. Healthy commits are what make diff debugging (bisect) work later.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "only healthy commits remain on my branch beyond a few hours"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T08
+  - Bias: none
+
+## T05 Rebase vs merge vs squash: trade-offs and when each fits
+- e:N4. Merge pros: easy push and pull, respects the real timeline. Merge cons: merge commit clutter, and new work is hard to find in `git log` when it is peppered among other commits on a long branch.
+  - Source: https://tempertemper.net/blog/git-rebase-versus-merge  Quote: "difficult to find the new work"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+- e:N5. Rebase pros: no merge commits and your new work sits at the top of `git log`. Rebase cons: it rewrites history (reorders commits; timestamps stay the same) and after rebasing a pushed branch you need a force push. A practitioner chose rebase for scanability, accepting the loss of timeline authenticity.
+  - Source: https://tempertemper.net/blog/git-rebase-versus-merge  Quote: "happy to sacrifice that authenticity in the name of tidiness and scanability"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T06
+  - Bias: none
+- e:N6. An honest con people underrate: the real reason many developers avoid rebase is unfamiliarity with resolving conflicts during it, not a technical flaw. The author's plan: use rebase for a while and decide from experience.
+  - Source: https://tempertemper.net/blog/git-rebase-versus-merge  Quote: "fixing any conflicts is totally unfamiliar"
+  - Kind: story
+  - Level: foundation
+  - Bias: none
+- e:N7. Git Flow uses `git merge --no-ff` so every feature merge creates a merge commit even when fast-forward was possible. This keeps the feature's commits grouped in history and makes reverting a whole feature a single revert instead of "a true headache".
+  - Source: https://nvie.com/posts/a-successful-git-branching-model/  Quote: "avoids losing information about the historical existence of a feature branch"
+  - Kind: technique
+  - Level: core
+  - Also: T12
+  - Bias: none
+- e:N8. Fowler deliberately uses "merge" for the logical act of combining branches whether done by git merge or rebase; the merge vs rebase vs fast-forward debate is a separate, smaller question than how often you integrate.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "consider “merge” to be the logical task that can be implemented with either"
+  - Kind: definition
+  - Level: foundation
+  - Also: T13
+  - Bias: none
+
+## T06 Shared-history safety
+- e:N9. After a rebase, the local and remote histories differ, so a plain push is rejected and `git push -f` overwrites the remote. That is the cost line for rebasing a branch others may have pulled.
+  - Source: https://tempertemper.net/blog/git-rebase-versus-merge  Quote: "a force push ... is needed to which overwrite the history on the remote"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+
+## T08 Bisect: binary search for regressions, bisect run automation
+- e:N10. Bisect halves the range each step: about log2(N) tests, roughly 10 for 1,000 commits and 13 for 8,000 (their claim, and it is just arithmetic).
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "about ten tests instead of a thousand"
+  - Kind: number
+  - Level: core
+  - Bias: page ends selling a managed cloud ops service
+- e:N11. The manual loop: `git bisect start`, `git bisect bad` (defaults to HEAD), `git bisect good v2.3.0`, then test each checkout and mark good or bad until Git prints "is the first bad commit". Finish with `git bisect reset` to return to your branch.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "<sha> is the first bad commit"
+  - Kind: technique
+  - Level: core
+  - Bias: page ends selling a managed cloud ops service
+- e:N12. The `git bisect run` exit-code contract: 0 means good; 1 to 127 except 125 means bad; 125 means skip (untestable); 128 and above aborts. Gotcha: 126 and 127 (not executable, command not found) count as bad, so a broken script path silently poisons the search.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "a broken script path will be read as “bad”, not as an error"
+  - Kind: mistake
+  - Level: advanced
+  - Bias: page ends selling a managed cloud ops service
+- e:N13. Template for a bisect wrapper script: `make build || exit 125` then run the check. Builds that fail for unrelated reasons get skipped instead of guessed. `chmod +x` it and pass it to `git bisect run ./bisect-test.sh`.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "125 = can't test (build failed); 0 = good; 1 = bad"
+  - Kind: template
+  - Level: advanced
+  - Bias: page ends selling a managed cloud ops service
+- e:N14. Verify the verdict: check out the named commit's parent (`git checkout <sha>^`), test it (should pass), then the named commit (should fail), then `git switch -` back. Then fix forward or `git revert <sha>` while you work on a proper fix.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "The parent should pass, the named commit should fail."
+  - Kind: test
+  - Level: core
+  - Also: T07
+  - Bias: page ends selling a managed cloud ops service
+- e:N15. Common bisect failures: a flaky test makes bisect "follow the noise" and blame the wrong commit; swapping good and bad yields nonsense like the merge base (check with `git bisect log`); a dirty tree blocks checkout, so stash first.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "bisect will follow the noise and blame the wrong commit"
+  - Kind: mistake
+  - Level: core
+  - Bias: page ends selling a managed cloud ops service
+- e:N16. When bisect is the wrong tool: no reliable repro (every step is a coin flip), a history of huge interleaved merges (prefer first-parent history), or a regression from an interaction of several commits or a config change outside the repo. Treat the result as "a strong hint, not a verdict".
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "a strong hint, not a verdict"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Also: T02
+  - Bias: page ends selling a managed cloud ops service
+- e:N17. Story for audio: the billing total is wrong; bisect from tag v2.3.0 (214 revisions, about 8 steps) lands on "Round tax to integer cents before summing", where `subtotal * rate` became `Math.round(subtotal * rate)`. The culprit is three lines once you are looking in the right place.
+  - Source: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/  Quote: "the culprit is usually obvious once you are looking at the right three lines"
+  - Kind: story
+  - Level: core
+  - Bias: illustrative example written by a vendor
+- e:N18. Small frequent integrations make diff debugging (bisect) effective: less code per change means less to search and fewer interfering bugs.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "The more code we have to integrate, the harder it is to find the bug."
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T13
+  - Bias: none
+
+## T10 Merge conflicts
+- e:N19. Textual conflicts Git can flag; semantic conflicts it cannot. Example: Scarlett renames a function while Violet adds a call using the old name. The text merges cleanly, yet the build or runtime breaks. So always build and run the commit suite after a merge, even a clean one.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "even a clean merge can hide semantic conflicts"
+  - Kind: definition
+  - Level: core
+  - Also: T13
+  - Bias: none
+- e:N20. Messy merges are diagnostic: ask why the merge was messy, because the answer often points at poor modularity. "Feature Branching is a poor man's modular architecture" (Dan Bodart, quoted).
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "ask why the merge is messy"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Also: T12
+  - Bias: none
+
+## T12 Team branching strategy
+- e:N21. Git Flow in one breath: two permanent branches, `master` (every commit is a production release, tagged) and `develop` (integration branch); plus feature branches off develop, `release-*` branches off develop merged to both, `hotfix-*` branches off master merged to both.
+  - Source: https://nvie.com/posts/a-successful-git-branching-model/  Quote: "each time when changes are merged back into master, this is a new production release by definition"
+  - Kind: definition
+  - Level: foundation
+  - Bias: none
+- e:N22. The author of Git Flow, ten years on (2020): if you continuously deliver a web app, adopt something simpler like GitHub Flow; keep Git Flow for explicitly versioned software or multiple versions in the wild. "Panaceas don't exist."
+  - Source: https://nvie.com/posts/a-successful-git-branching-model/  Quote: "instead of trying to shoehorn git-flow into your team"
+  - Kind: story
+  - Level: core
+  - Bias: none
+- e:N23. Git Flow detail worth knowing: the version number is assigned only when the release branch is cut, not earlier, and only bug fixes, no features, go on a release branch. Merging the release back into develop will likely conflict on the version bump.
+  - Source: https://nvie.com/posts/a-successful-git-branching-model/  Quote: "It is exactly at the start of a release branch that the upcoming release gets assigned a version number"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Bias: none
+- e:N24. Hotfix gotcha in Git Flow: if a release branch is open, merge the hotfix into that release branch instead of develop; it reaches develop when the release finishes.
+  - Source: https://nvie.com/posts/a-successful-git-branching-model/  Quote: "the hotfix changes need to be merged into that release branch, instead of develop"
+  - Kind: mistake
+  - Level: advanced
+  - Bias: none
+- e:N25. Fowler's diagnosis of policies: Git Flow assumes several versions in production; GitHub Flow assumes one version, high-frequency integration and a release-ready mainline, so it drops release and hotfix branches. Many teams "using git-flow" actually do something closer to GitHub Flow.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "dig deeper than the name to really understand what's going on"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: Fowler openly prefers Continuous Integration
+- e:N26. Trunk-based development: all work on mainline, no long-lived branches; larger teams use short feature branches where "short" means no more than a couple of days, which is effectively Continuous Integration.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "“short” means no more than a couple of days"
+  - Kind: definition
+  - Level: foundation
+  - Also: T13
+  - Bias: Fowler openly prefers Continuous Integration
+- e:N27. Release branches: fixes made on the release branch are easy to forget to merge back to mainline, causing an embarrassing regression. Some teams fix on mainline first and cherry-pick to the release branch, accepting that the cherry-pick may not apply cleanly.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "it's too easy to neglect to copy them over to the mainline"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- e:N28. Most of the best teams with a single production version skip release branches: if mainline stays healthy, release straight from it and tag. Release branches become essential only for multiple versions in production, or as a "quarantine zone" while a release committee or app store approves.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "the release branch acts more like a quarantine zone while the corporate cogs slowly turn"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: none
+- e:N29. Environment branches (source commits that reconfigure per environment) are a classic anti-pattern. Rule: build one executable and run it in every environment; push differences into config files or environment variables, never into branches.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "you should be able to check out any version of the product and run it in any environment"
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- e:N30. Release trains suit high release friction (external test groups, app store review) and work as a stepping stone: pick a hard but plausible cadence, then shorten it as skill grows. Downside: features finished early wait weeks for the train.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "features completed early in the train's period will sit on the train reading a book"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Also: T13
+  - Bias: none
+- e:N31. Experimental branches: expect to throw the code away; when done, tag it (e.g. prefix "exp") and delete the branch. If you realise mid-task your "real" work is an experiment, branch it off and reset your work branch to the last stable commit.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "I'll usually add a tag and remove the branch"
+  - Kind: technique
+  - Level: core
+  - Also: T07
+  - Bias: none
+- e:N32. Fowler's three leader guidelines: whenever you consider a branch, first figure out how you will merge it; understand the alternatives (modularity, pipeline, a tag), they are usually superior; aim to double your integration frequency.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "whenever you're considering using a branch, figure out how you are going to merge"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T13
+  - Bias: Fowler openly prefers Continuous Integration
+
+## T13 Integration frequency and delivery
+- e:N33. Integration is both pull and push. Pulling mainline into your branch is not integrating; until you push, teammates cannot detect conflicts with your work. Probe people who say "I'm integrating main into my branch".
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "Integration is both a pull and a push"
+  - Kind: definition
+  - Level: foundation
+  - Bias: none
+- e:N34. The risk math of big merges: an extra 10 minutes per integration versus a 1 in 50 chance of a 6 hour fix. The rare disaster is less total effort but its uncertainty breeds "integration fear", a loop of fewer integrations, nastier merges, and avoided refactoring (illustrative figures).
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "it's the uncertainty of that work"
+  - Kind: number
+  - Level: core
+  - Bias: none
+- e:N35. Continuous Integration rule of thumb: never have more than a day's work unintegrated in your local repo; practitioners often integrate an hour's work or less. Feature branching caps you at feature size; CI decouples feature length from integration frequency.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "you should never have more than a day's work sitting unintegrated"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: Fowler openly prefers Continuous Integration
+- e:N36. Hiding unfinished work without branches: wire the UI (the "keystone interface") last, e.g. build insurance smoker-question logic but add the question to the form on the final day; when that is not possible, use feature flags, which also allow gradual rollout.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "Hiding a partially built feature by hooking up a Keystone Interface last"
+  - Kind: technique
+  - Level: core
+  - Bias: none
+- e:N37. Running CI tools on feature branches is not Continuous Integration; Fowler calls those "Continuous Build tools". This semantic drift is why "trunk-based development" became a separate term.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "A better name for them would be Continuous Build tools."
+  - Kind: mistake
+  - Level: core
+  - Bias: none
+- e:N38. State of DevOps 2016, quoted: branches living less than a day before merge to trunk, fewer than three active branches in total, and daily merges to trunk all contribute to higher performance (their claim).
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "less than three active branches in total"
+  - Kind: number
+  - Level: core
+  - Bias: none
+- e:N39. Feature branches are fine if features finish in a day or two; teams taking weeks or months hit delayed integration problems. The deeper cost: feature branches discourage refactoring, and without refactoring codebase health deteriorates.
+  - Source: https://martinfowler.com/bliki/FeatureBranch.html  Quote: "it also discourages refactoring"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T12
+  - Bias: none
+- e:N40. Keep a healthy branch: a commit suite of about ten minutes runs on every commit; if mainline breaks, fixing it is priority one, often by freezing the branch to all commits except the fix. Story: an org praised for daily builds whose builds had not compiled for months.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "it wasn't unusual to find teams whose daily builds hadn't compiled for several months"
+  - Kind: story
+  - Level: core
+  - Also: T16
+  - Bias: none
+- e:N41. Continuous delivery vs continuous deployment: with delivery every mainline commit is releasable but releasing is a business decision; deployment releases every change. A release-ready mainline makes hotfixes just normal changes.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "Continuous deployment is thus a subset of continuous delivery."
+  - Kind: definition
+  - Level: foundation
+  - Bias: none
+
+## T14 Change size and review flow
+- e:N42. Across 233 popular open source repos over a year, 46.4% of PRs were under 100 lines and only 10.9% over 500 lines, yet there was almost no correlation between PR size and time to review (their claim).
+  - Source: https://sourcery.ai/blog/code-review-timing  Quote: "almost no correlation between PR size and how quickly a PR was reviewed"
+  - Kind: number
+  - Level: core
+  - Also: T15
+  - Bias: Sourcery sells an AI code review product
+- e:N43. Interpretation: big PRs get merged as fast as small ones because reviewers skim them, not because they are easy. "No real way you can review a 10k line PR in as much detail as a 250 line PR." Review timing depends more on the project's habits than on size (their claim).
+  - Source: https://sourcery.ai/blog/code-review-timing  Quote: "Large PRs are overwhelming and reviewers can’t review them as thoroughly"
+  - Kind: rule of thumb
+  - Level: core
+  - Bias: Sourcery sells an AI code review product; framing favours AI review help
+- e:N44. Teams told the author they saw a 2 to 5x increase in commits as developers adopted coding agents (their claim, anecdotal). Implication for leaders: review load is rising, so either reviews get slower or shallower unless changes stay small.
+  - Source: https://sourcery.ai/blog/code-review-timing  Quote: "a 2-5x increase in the number of commits"
+  - Kind: number
+  - Level: core
+  - Bias: Sourcery sells an AI code review product
+- e:N45. PRs go wrong in predictable ways: they sit and go stale, they bloat ("I may as well do this while I'm here"), and reviewers fatigue into rubber-stamp "LGTM". Also: talk about the approach before coding, because reviewers anchor on the solution already built.
+  - Source: https://martinfowler.com/articles/ship-show-ask.html  Quote: "well, I may as well do this while I’m here"
+  - Kind: mistake
+  - Level: core
+  - Also: T15
+  - Bias: none
+
+## T15 Review policy: Ship/Show/Ask
+- e:N46. Ship/Show/Ask: Ship = commit to mainline, no review (established pattern, unremarkable bug, docs). Show = open a PR and merge it immediately after automated checks, so review happens after (new pattern, interesting fix, refactor). Ask = PR and wait (unsure of approach, need help, "done for today, merge tomorrow").
+  - Source: https://martinfowler.com/articles/ship-show-ask.html  Quote: "merge your own pull request without waiting for feedback, then pay attention to the feedback"
+  - Kind: template
+  - Level: core
+  - Bias: none
+- e:N47. Ship/Show/Ask rules: approval is not required to merge; authors merge their own PRs; CI and CD techniques like feature toggles keep mainline releasable; branches are short-lived and rebased on mainline often. Regulated industries are the stated exception.
+  - Source: https://martinfowler.com/articles/ship-show-ask.html  Quote: "Code review, or “Approval”, should not be a requirement"
+  - Kind: rule of thumb
+  - Level: core
+  - Also: T16
+  - Bias: none
+- e:N48. Leader lens: "every PR needs 2 reviewers" policies signal a trust problem, and an approval step is a band-aid. Shift some Ask to Show, then build trust through training, discussion and ensemble programming. Juniors Show and Ask more; seniors mostly Ship.
+  - Source: https://martinfowler.com/articles/ship-show-ask.html  Quote: "an approval step is only a band-aid"
+  - Kind: rule of thumb
+  - Level: advanced
+  - Bias: none
+- e:N49. Pre-integration review always adds latency and so lowers integration frequency. It fits low-trust structures (OSS maintainers vs unknown contributors); high-trust teams can use pairing or post-commit "refinement" review instead. Kief Morris: imposing PRs on your own team is like making your family go through airport security to enter your home.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "like making your family go through an airport security checkpoint to enter your home"
+  - Kind: story
+  - Level: advanced
+  - Also: T13
+  - Bias: Fowler openly prefers Continuous Integration
+- e:N50. If you do require pre-integration review, review fast: when comments return days later the author has moved on, leaving an awkward choice between heavy rework and accepting code that undermines quality.
+  - Source: https://martinfowler.com/articles/branching-patterns.html  Quote: "The valuable feedback that they can offer then comes too late to be useful."
+  - Kind: mistake
+  - Level: core
+  - Also: T14
+  - Bias: none
+
+## Disagreements seen
+- Merge commits: nvie recommends `--no-ff` so features stay grouped and revertible (https://nvie.com/posts/a-successful-git-branching-model/); tempertemper prefers rebase to avoid merge commit clutter (https://tempertemper.net/blog/git-rebase-versus-merge).
+- Release branches as default: Git Flow makes release branches standard (https://nvie.com/posts/a-successful-git-branching-model/); Fowler says most of the best single-production teams do not need them (https://martinfowler.com/articles/branching-patterns.html). Driessen's own 2020 note largely concedes this for web apps.
+- Required review: Ship/Show/Ask says approval should not be required to merge (https://martinfowler.com/articles/ship-show-ask.html); Fowler grants pre-integration review makes sense in low-trust or OSS-like structures (https://martinfowler.com/articles/branching-patterns.html).
+- PR size: conventional wisdom (and Fowler's small-change argument) says smaller changes integrate and review faster; Sourcery's data finds size barely affects review time, though big PRs get shallower review (https://sourcery.ai/blog/code-review-timing).
+
+## Best stories
+- Bisect hunts a wrong billing total across 214 revisions in about 8 steps to one commit that rounded tax before summing: https://stackharbor.com/en/knowledge-base/git-bisect-find-regression/
+- Git Flow's author, ten years later, tells web teams not to shoehorn his model in and to use GitHub Flow: https://nvie.com/posts/a-successful-git-branching-model/
+- Scarlett and Violet: Violet moves tax out of the billing function while Scarlett assumes it is still there; the text merges cleanly but the system is wrong: https://martinfowler.com/articles/branching-patterns.html
+- The org famous for daily builds whose builds had not compiled for months, and the build engineer who took two weeks to assemble a compiling build from emailed files: https://martinfowler.com/articles/branching-patterns.html
+- "Imposing pull requests on your own team is like airport security to enter your home" (Kief Morris), paired with Ship/Show/Ask's "approval is a band-aid for trust": https://martinfowler.com/articles/branching-patterns.html and https://martinfowler.com/articles/ship-show-ask.html
