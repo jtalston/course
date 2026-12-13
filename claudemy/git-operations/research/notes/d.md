@@ -87,7 +87,7 @@ Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the G
   - Also: T02
   - Bias: none
 - d:N16. Escape hatches: mid-rebase, `git rebase --abort` returns the repo to its pre-rebase state; after a finished rebase you regret, `git reflog` gets the old branch back.
-  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "you can always stop. Type git rebase --abort"
+  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "you can always stop. Type `git rebase --abort`"
   - Kind: technique
   - Level: core
   - Also: T07
@@ -111,50 +111,46 @@ Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the G
   - Bias: none
 
 ## T06 Shared-history safety: never rewrite shared branches, force-with-lease
-- d:N20. Cardinal rule: rewrite freely locally, but treat pushed work as final unless you have good reason. Amend and interactive rebase both change SHA-1s, so never include commits already pushed to a central server.
+- d:N20. Cardinal rule: rewrite freely locally, but treat pushed work as final unless you have good reason. Amend and interactive rebase both change SHA-1s, so never include commits already pushed to a central server: doing so gives teammates "an alternate version of the same change".
   - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "consider pushed work as final unless you have good reason to change it"
   - Kind: rule of thumb
   - Level: foundation
   - Bias: none
-- d:N21. Why rewriting pushed commits hurts the team: it gives other developers "an alternate version of the same change", which confuses everyone who based work on the original.
-  - Source: https://git-scm.com/book/en/v2/Git-Tools-Rewriting-History  Quote: "confuse other developers by providing an alternate version of the same change"
-  - Kind: rule of thumb
-  - Level: foundation
-  - Bias: none
+
 
 ## T07 Recovery: reflog, dangling commits, undoing mistakes
-- d:N22. The reflog records every move of HEAD and branch tips in your local repo (commit, checkout, reset, rebase), so a commit with no branch pointing to it is usually orphaned, not gone. Entries are addressed as `HEAD@{0}`, `HEAD@{1}` and so on.
+- d:N21. The reflog records every move of HEAD and branch tips in your local repo (commit, checkout, reset, rebase), so a commit with no branch pointing to it is usually orphaned, not gone. Entries are addressed as `HEAD@{0}`, `HEAD@{1}` and so on.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "its reference may still exist in the reflog"
   - Kind: definition
   - Level: core
   - Bias: Graphite vendor guide; closes with a Graphite pitch, but the recovery steps are plain Git.
-- d:N23. Accidental `git reset --hard HEAD~1` recovery: run `git reflog`, find the line just before "reset: moving to HEAD~1" (e.g. `b921d4c HEAD@{1}: commit: Fix login bug`), then either `git reset --hard b921d4c` or, safer, `git checkout -b recovered b921d4c`.
+- d:N22. Accidental `git reset --hard HEAD~1` recovery: run `git reflog`, find the line just before "reset: moving to HEAD~1" (e.g. `b921d4c HEAD@{1}: commit: Fix login bug`), then either `git reset --hard b921d4c` or, safer, `git checkout -b recovered b921d4c`.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "it's just orphaned"
   - Kind: technique
   - Level: core
   - Bias: Graphite vendor guide.
-- d:N24. Undo a bad rebase: find the pre-rebase tip in the reflog and `git reset --hard <old-commit>`; or, to keep the rebase but rescue dropped commits, find them with `git reflog` or `git log --all` and `git cherry-pick` each one.
+- d:N23. Undo a bad rebase: find the pre-rebase tip in the reflog and `git reset --hard <old-commit>`; or, to keep the rebase but rescue dropped commits, find them with `git reflog` or `git log --all` and `git cherry-pick` each one.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "All the original commits will reappear as they were before the rebase."
   - Kind: technique
   - Level: core
   - Bias: Graphite vendor guide.
-- d:N25. Deleted branch recovery: Git prints the tip SHA when you delete a branch; if you missed it, search `git reflog --all` or `git log --all --grep='<message fragment>'`, then `git checkout -b <branch-name> <sha>`.
+- d:N24. Deleted branch recovery: Git prints the tip SHA when you delete a branch; if you missed it, search `git reflog --all` or `git log --all --grep='<message fragment>'`, then `git checkout -b <branch-name> <sha>`.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "When you delete a branch, Git often prints the commit SHA"
   - Kind: technique
   - Level: core
   - Bias: Graphite vendor guide.
-- d:N26. After a teammate's bad force push, the server's reflog is out of reach but your clone remembers: `git reflog show origin/main` shows where the remote-tracking branch was before the force push. Restore with `git push origin <sha>:<branch> --force`, or push it as a new branch to avoid clobbering newer work.
+- d:N25. After a teammate's bad force push, the server's reflog is out of reach but your clone remembers: `git reflog show origin/main` shows where the remote-tracking branch was before the force push. Restore with `git push origin <sha>:<branch> --force`, or push it as a new branch to avoid clobbering newer work.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "The remote server itself doesn't have reflog accessible to you, but your local clone does."
   - Kind: technique
   - Level: advanced
   - Also: T06
   - Bias: Graphite vendor guide.
-- d:N27. Reflog limits: it is local only (never pushed, not in a fresh clone), and entries expire by default after 90 days, or 30 days for unreachable ones (their claim); a `git gc` can then delete orphans for good. Act quickly and avoid running `git gc` until you have recovered.
+- d:N26. Reflog limits: it is local only (never pushed, not in a fresh clone), and entries expire by default after 90 days, or 30 days for unreachable ones (their claim); a `git gc` can then delete orphans for good. Act quickly and avoid running `git gc` until you have recovered.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "avoid running git gc until you've recovered the commits you need"
   - Kind: number
   - Level: core
   - Bias: Graphite vendor guide.
-- d:N28. Rule of thumb: recover onto a new branch rather than resetting a main branch, so you can inspect and test first. Descriptive commit messages also make the right reflog line easy to spot.
+- d:N27. Rule of thumb: recover onto a new branch rather than resetting a main branch, so you can inspect and test first. Descriptive commit messages also make the right reflog line easy to spot.
   - Source: https://graphite.com/guides/recovering-lost-commits-git-reflog  Quote: "When in doubt, recover lost commits on a new branch"
   - Kind: rule of thumb
   - Level: foundation
@@ -162,13 +158,13 @@ Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the G
   - Bias: Graphite vendor guide.
 
 ## T10 Merge conflicts: diff3/zdiff3, rerere, keeping conflicts small
-- d:N29. `merge.conflictstyle zdiff3` (or `diff3`) adds the common ancestor between the two sides of a conflict. Prevents guessing: in the jvns example you can see one side changed `"\n\n"` to `"\n"` and the other renamed `input` to `text`, so the right answer combines both. Users called it "totally indispensable".
+- d:N28. `merge.conflictstyle zdiff3` (or `diff3`) adds the common ancestor between the two sides of a conflict. Prevents guessing: in the jvns example you can see one side changed `"\n\n"` to `"\n"` and the other renamed `input` to `text`, so the right answer combines both. Users called it "totally indispensable".
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "now the original version of the code is in the middle!"
   - Kind: technique
   - Level: core
   - Also: T11
   - Bias: none
-- d:N30. `rerere.enabled true` ("reuse recovered resolution") remembers how you resolved a conflict during a rebase and reapplies it automatically next time. Prevents resolving the same conflict over and over on long-running or repeatedly rebased branches.
+- d:N29. `rerere.enabled true` ("reuse recovered resolution") remembers how you resolved a conflict during a rebase and reapplies it automatically next time. Prevents resolving the same conflict over and over on long-running or repeatedly rebased branches.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "remembers how you resolved merge conflicts"
   - Kind: technique
   - Level: core
@@ -176,86 +172,86 @@ Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the G
   - Bias: none
 
 ## T11 Config and defaults that prevent mistakes (pull.ff, push, diff algorithms)
-- d:N31. `pull.ff only` or `pull.rebase true` were the most popular options. Both prevent an accidental merge commit when `git pull` hits a diverged upstream. Don't set both: `--ff-only` overrides `--rebase`. Modern Git now errors on divergence by default, close to `--ff-only`.
+- d:N30. `pull.ff only` or `pull.rebase true` were the most popular options. Both prevent an accidental merge commit when `git pull` hits a diverged upstream. Don't set both: `--ff-only` overrides `--rebase`. Modern Git now errors on divergence by default, close to `--ff-only`.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "avoid accidentally creating a merge commit"
   - Kind: technique
   - Level: core
   - Also: T05
   - Bias: none
-- d:N32. `rebase.autostash true` runs `git stash` before a rebase and `git stash pop` after, preventing "cannot rebase: you have unstaged changes". Caveat from the author: the pop can produce conflicts after the rebase.
+- d:N31. `rebase.autostash true` runs `git stash` before a rebase and `git stash pop` after, preventing "cannot rebase: you have unstaged changes". Caveat from the author: the pop can produce conflicts after the rebase.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "I'm a little scared of this"
   - Kind: technique
   - Level: core
   - Bias: none
-- d:N33. Push options: `push.default simple` (the default) only pushes if the branch already tracks a remote; `push.default current` always pushes to a same-named remote branch; `push.autoSetupRemote true` sets up tracking on first push, preventing the "no upstream branch" error and enabling pull too. Risk: a local branch accidentally matching an unrelated remote name; branch prefixes like `julia/my-change` prevent that.
+- d:N32. Push options: `push.default simple` (the default) only pushes if the branch already tracks a remote; `push.default current` always pushes to a same-named remote branch; `push.autoSetupRemote true` sets up tracking on first push, preventing the "no upstream branch" error and enabling pull too. Risk: a local branch accidentally matching an unrelated remote name; branch prefixes like `julia/my-change` prevent that.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "need to be confident that you're never going to accidentally make a local branch with the same name"
   - Kind: technique
   - Level: core
   - Bias: none
-- d:N34. `init.defaultBranch main` creates `main` instead of `master` in new repos. `commit.verbose true` shows the full diff in the commit message editor, preventing messages written from memory.
+- d:N33. `init.defaultBranch main` creates `main` instead of `master` in new repos. `commit.verbose true` shows the full diff in the commit message editor, preventing messages written from memory.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "to help you remember what you were doing"
   - Kind: technique
   - Level: foundation
   - Also: T02
   - Bias: none
-- d:N35. `diff.algorithm histogram` prevents confusing diffs when blocks are reordered: the default (myers) interleaves `.header` and `.footer` lines, histogram shows one block removed and one added. Histogram is more popular than `patience`.
+- d:N34. `diff.algorithm histogram` prevents confusing diffs when blocks are reordered: the default (myers) interleaves `.header` and `.footer` lines, histogram shows one block removed and one added. Histogram is more popular than `patience`.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "handles functions being reordered badly"
   - Kind: technique
   - Level: core
   - Bias: none
-- d:N36. `help.autocorrect` values: `1` runs the corrected command after 0.1s, `10` after 1s, `immediate`, or `prompt` (ask first). Default only suggests. `prompt` is the safe choice; auto-running a guessed command is a risk.
+- d:N35. `help.autocorrect` values: `1` runs the corrected command after 0.1s, `10` after 1s, `immediate`, or `prompt` (ask first). Default only suggests. `prompt` is the safe choice; auto-running a guessed command is a risk.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "won't actually run the corrected command"
   - Kind: technique
   - Level: foundation
   - Bias: none
-- d:N37. `core.excludesfile ~/.gitignore` is a global ignore file that prevents committing `.idea` or `.DS_Store` in any repo (default location `~/.config/git/ignore`). `includeIf "gitdir:~/code/<work>/"` loads a separate config, preventing commits with the wrong (personal vs work) email.
+- d:N36. `core.excludesfile ~/.gitignore` is a global ignore file that prevents committing `.idea` or `.DS_Store` in any repo (default location `~/.config/git/ignore`). `includeIf "gitdir:~/code/<work>/"` loads a separate config, preventing commits with the wrong (personal vs work) email.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "things like .idea or .DS_Store that you never want to commit"
   - Kind: technique
   - Level: core
   - Bias: none
-- d:N38. `url."git@github.com:".insteadOf "https://github.com/"` rewrites HTTPS remotes to SSH, preventing the "cloned the HTTP URL by mistake" fix-up; `pushInsteadOf` limits that to pushes. `transfer.fsckobjects`, `fetch.fsckobjects`, `receive.fsckObjects = true` detect data corruption eagerly; one user said it "has saved my entire team a couple times" (their claim).
+- d:N37. `url."git@github.com:".insteadOf "https://github.com/"` rewrites HTTPS remotes to SSH, preventing the "cloned the HTTP URL by mistake" fix-up; `pushInsteadOf` limits that to pushes. `transfer.fsckobjects`, `fetch.fsckobjects`, `receive.fsckObjects = true` detect data corruption eagerly; one user said it "has saved my entire team a couple times" (their claim).
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "detect data corruption eagerly"
   - Kind: technique
   - Level: advanced
   - Bias: none
-- d:N39. Safety and clarity options suggested by 2+ people: `rebase.missingCommitsCheck error` (refuses a rebase that drops commits by deleting todo lines), `fetch.prune true` (removes stale remote-tracking branches), `push.followtags true`, `diff.colorMoved default` (highlights moved lines), `blame.ignoreRevsFile .git-blame-ignore-revs` (bulk renames don't wreck blame), `branch.sort -committerdate` (recent branches first), `merge.keepbackup false` (no `.orig` files), `commit.cleanup scissors` (keeps `#include` lines in messages).
+- d:N38. Safety and clarity options suggested by 2+ people: `rebase.missingCommitsCheck error` (refuses a rebase that drops commits by deleting todo lines), `fetch.prune true` (removes stale remote-tracking branches), `push.followtags true`, `diff.colorMoved default` (highlights moved lines), `blame.ignoreRevsFile .git-blame-ignore-revs` (bulk renames don't wreck blame), `branch.sort -committerdate` (recent branches first), `merge.keepbackup false` (no `.orig` files), `commit.cleanup scissors` (keeps `#include` lines in messages).
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "don't allow deleting commits during a rebase"
   - Kind: template
   - Level: core
   - Also: T04
   - Bias: none
-- d:N40. `rebase.updateRefs true` makes rebasing a stack of dependent branches much easier: one rebase moves every branch pointer in the stack.
+- d:N39. `rebase.updateRefs true` makes rebasing a stack of dependent branches much easier: one rebase moves every branch pointer in the stack.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "makes it much easier to rebase multiple stacked branches at a time"
   - Kind: technique
   - Level: advanced
   - Also: T14
   - Bias: none
-- d:N41. Adoption advice: set options with `git config --global NAME VALUE` so behavior is the same in every repo, and add only a few at a time. Julia Evans added just three after the survey: `diff.algorithm histogram`, `branch.sort -committerdate`, `merge.conflictstyle zdiff3`. Some popular settings are stale because Git's defaults changed.
+- d:N40. Adoption advice: set options with `git config --global NAME VALUE` so behavior is the same in every repo, and add only a few at a time. Julia Evans added just three after the survey: `diff.algorithm histogram`, `branch.sort -committerdate`, `merge.conflictstyle zdiff3`. Some popular settings are stale because Git's defaults changed.
   - Source: https://jvns.ca/blog/2024/02/16/popular-git-config-options/  Quote: "if I change too many things at once I just get confused"
   - Kind: rule of thumb
   - Level: foundation
   - Bias: none
 
 ## T02 Commit craft: atomic commits, one logical change, messages that explain why
-- d:N42. A change description must say what and why: decisions not visible in code, context the author had. Reading code shows what the software does but not why it exists, which is what tells a future engineer whether they can remove Chesterton's fence.
+- d:N41. A change description must say what and why: decisions not visible in code, context the author had. Reading code shows what the software does but not why it exists, which is what tells a future engineer whether they can remove Chesterton's fence.
   - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "it may not reveal why it exists"
   - Kind: rule of thumb
   - Level: foundation
   - Also: T14
   - Bias: none
-- d:N43. First line: a short, standalone, imperative summary followed by a blank line. "Delete the FizzBuzz RPC and replace it with the new system." not "Deleting the FizzBuzz RPC...". It is what shows in history summaries, so searchers should not need to open the change.
+- d:N42. First line: a short, standalone, imperative summary followed by a blank line. "Delete the FizzBuzz RPC and replace it with the new system." not "Deleting the FizzBuzz RPC...". It is what shows in history summaries, so searchers should not need to open the change.
   - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "written as though it were an order"
   - Kind: template
   - Level: foundation
   - Also: T14
   - Bias: none
-- d:N44. Bad descriptions to avoid, some of them real at Google: "Fix bug", "Fix build.", "Add patch.", "Moving code from A to B.", "Phase 1.", "kill weird URLs." Test: what bug, and what did you do to fix it?
+- d:N43. Bad descriptions to avoid, some of them real at Google: "Fix bug", "Fix build.", "Add patch.", "Moving code from A to B.", "Phase 1.", "kill weird URLs." Test: what bug, and what did you do to fix it?
   - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "Some of those are real CL descriptions."
   - Kind: mistake
   - Level: foundation
   - Also: T14
   - Bias: none
-- d:N45. Body template: problem being solved, why this approach, known shortcomings, plus bug numbers, benchmarks, design doc links. Inline enough context because links may later be inaccessible. Re-read the description before submitting, since the change may have shifted during review.
+- d:N44. Body template: problem being solved, why this approach, known shortcomings, plus bug numbers, benchmarks, design doc links. Inline enough context because links may later be inaccessible. Re-read the description before submitting, since the change may have shifted during review.
   - Source: https://google.github.io/eng-practices/review/developer/cl-descriptions.html  Quote: "ensure that the description still reflects what the CL does"
   - Kind: template
   - Level: core
@@ -263,39 +259,39 @@ Pages read: 8. With notes: 8. Skipped: 0 (all pages had teachable content; the G
   - Bias: none
 
 ## T14 Change size and review flow: small changes, stacked changes, PR descriptions
-- d:N46. Google's size rule of thumb: about 100 lines is usually reasonable, 1000 is usually too large, and file spread counts too: 200 lines in one file may be fine, across 50 files it usually is not (their claim). Reviewers may reject a change solely for being too large.
+- d:N45. Google's size rule of thumb: about 100 lines is usually reasonable, 1000 is usually too large, and file spread counts too: 200 lines in one file may be fine, across 50 files it usually is not (their claim). Reviewers may reject a change solely for being too large.
   - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large"
   - Kind: number
   - Level: core
   - Also: T15
   - Bias: none
-- d:N47. Why small changes win: easier to find five minutes several times than a 30 minute block; fewer missed comments; less wasted work if the direction is wrong; fewer merge conflicts; simpler rollback because a big change touches files others update in between.
+- d:N46. Why small changes win: easier to find five minutes several times than a 30 minute block; fewer missed comments; less wasted work if the direction is wrong; fewer merge conflicts; simpler rollback because a big change touches files others update in between.
   - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "Reviewers rarely complain about getting CLs that are too small."
   - Kind: rule of thumb
   - Level: foundation
   - Also: T13
   - Bias: none
-- d:N48. "Small" means one self-contained change that includes its tests, and not so small that it is unclear: if you add an API, include one usage of it in the same change, which also prevents unused APIs being checked in.
+- d:N47. "Small" means one self-contained change that includes its tests, and not so small that it is unclear: if you add an API, include one usage of it in the same change, which also prevents unused APIs being checked in.
   - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "one self-contained change"
   - Kind: test
   - Level: core
   - Also: T02
   - Bias: none
-- d:N49. Splitting strategies: stack (start the next change on top of the one in review), split by files (proto change and its consumer, reviewed in parallel), horizontal by layer (stubs between client, API, service, model), vertical by feature (multiplication vs division), or a grid of both. Put refactorings and independent test additions in their own changes first.
+- d:N48. Splitting strategies: stack (start the next change on top of the one in review), split by files (proto change and its consumer, reviewed in parallel), horizontal by layer (stubs between client, API, service, model), vertical by feature (multiplication vs division), or a grid of both. Put refactorings and independent test additions in their own changes first.
   - Source: https://google.github.io/eng-practices/review/developer/small-cls.html  Quote: "It's usually best to do refactorings in a separate CL"
   - Kind: technique
   - Level: core
   - Also: T02
   - Bias: none
-- d:N50. Stacked diffs: a chain of small dependent branches (`feature-step-1` on main, `feature-step-2` on step 1...), each its own PR, reviewed and merged independently. Origin: patch stacks in open source, formalized in Phabricator and Google's Critique. Each diff must pass tests before merge so main stays deployable.
+- d:N49. Stacked diffs: a chain of small dependent branches (`feature-step-1` on main, `feature-step-2` on step 1...), each its own PR, reviewed and merged independently. Origin: patch stacks in open source, formalized in Phabricator and Google's Critique. Each diff must pass tests before merge so main stays deployable.
   - Source: https://graphite.com/guides/stacked-diffs  Quote: "a series of changes where each change depends on the previous one"
   - Kind: definition
   - Level: core
   - Also: T13
-  - Bias: Graphite sells a stacking CLI (`gt stack submit`, `gt stack sync`); the page is largely a product pitch. Plain Git equivalent: `rebase.updateRefs` (d:N40).
+  - Bias: Graphite sells a stacking CLI (`gt stack submit`, `gt stack sync`); the page is largely a product pitch. Plain Git equivalent: `rebase.updateRefs` (d:N39).
 
 ## T16 Guardrails: protected branches, rulesets, CODEOWNERS
-- d:N51. CODEOWNERS setup: put the file in the repo root, `.github/`, or `docs/`; lines are pattern then owners (`* @global-owner1`, `*.js @js-owner`, `/docs/ @docs-team`); GitHub auto-requests review from owners. Pair it with branch protection that requires code owner review, otherwise it only notifies.
+- d:N50. CODEOWNERS setup: put the file in the repo root, `.github/`, or `docs/`; lines are pattern then owners (`* @global-owner1`, `*.js @js-owner`, `/docs/ @docs-team`); GitHub auto-requests review from owners. Pair it with branch protection that requires code owner review, otherwise it only notifies.
   - Source: https://graphite.com/guides/code-ownership-best-practices  Quote: "specify that reviews must come from code owners"
   - Kind: template
   - Level: core
